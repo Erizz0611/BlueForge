@@ -371,7 +371,29 @@ namespace BlueForge.Views
             upGrid.Children.Add(_updateDot);
             upGrid.Children.Add(_updateStatusText);
             upGrid.Children.Add(_checkUpdateBtn);
-            updateFooter.Child = upGrid;
+
+            var creditRow = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 6, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var creditText = new TextBlock
+            {
+                Text = "Developed by Hminh",
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            creditText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            var heart = Icons.CreateSmallHeart(10);
+            heart.Margin = new Thickness(5, 1, 0, 0);
+            creditRow.Children.Add(creditText);
+            creditRow.Children.Add(heart);
+
+            var footerStack = new StackPanel();
+            footerStack.Children.Add(upGrid);
+            footerStack.Children.Add(creditRow);
+            updateFooter.Child = footerStack;
             dock.Children.Add(updateFooter);
 
             // Nav groups
@@ -1077,8 +1099,9 @@ namespace BlueForge.Views
             macTb.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
             Grid.SetColumn(macTb, 2);
 
-            // Col 3: Centered circular BatteryRing (or muted dash when unavailable)
-            var batElem = Icons.CreateBatteryRing(dev.BatteryPercent, 32, HorizontalAlignment.Center);
+            // Col 3: Centered circular BatteryRing (only when Connected; muted dash when offline/paired)
+            int? liveBattery = dev.Status == DeviceConnectionStatus.Connected ? dev.BatteryPercent : (int?)null;
+            var batElem = Icons.CreateBatteryRing(liveBattery, 32, HorizontalAlignment.Center);
             Grid.SetColumn(batElem, 3);
 
             // Col 4: Single pale status pill
@@ -1430,7 +1453,7 @@ namespace BlueForge.Views
                 }
                 else
                 {
-                    _updateDot.SetResourceReference(Shape.FillProperty, "PositiveDotBrush");
+                    _updateDot.SetResourceReference(Shape.FillProperty, "TextMutedBrush");
                     _updateStatusText.Text = LocalizationService.Get("UpdateUpToDate");
                 }
             }

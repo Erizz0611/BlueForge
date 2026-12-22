@@ -119,6 +119,24 @@ namespace BlueForge.Views
             return grid;
         }
 
+        public static FrameworkElement CreateSmallHeart(double size = 10)
+        {
+            var p = new Path
+            {
+                Data = Geometry.Parse(Heart),
+                Width = size,
+                Height = size,
+                Stretch = Stretch.Uniform,
+                StrokeThickness = 0,
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                SnapsToDevicePixels = false,
+                UseLayoutRounding = false
+            };
+            p.SetResourceReference(Shape.FillProperty, "NegativeDotBrush");
+            return p;
+        }
+
         public static FrameworkElement CreateBrandMark(double size = 22)
         {
             var grid = new Grid { Width = size, Height = size };
@@ -215,5 +233,6 @@ namespace BlueForge.Views
         public const string Speaker = "M 6,3 L 18,3 L 18,21 L 6,21 Z M 12,7 A 1.5,1.5 0 1 0 12,7.1 M 12,12 A 3.2,3.2 0 1 0 12,18.4 A 3.2,3.2 0 1 0 12,12";
         public const string Gamepad = "M 6,8 L 18,8 C 20,8 21,10 21,13 L 20,17 C 19.5,18.5 17.8,19 16.5,17.5 L 15,16 L 9,16 L 7.5,17.5 C 6.2,19 4.5,18.5 4,17 L 3,13 C 3,10 4,8 6,8 Z M 7.5,12 L 10.5,12 M 9,10.5 L 9,13.5 M 15.5,11.5 L 15.6,11.5 M 17.5,13 L 17.6,13";
         public const string Phone = "M 7,3 L 17,3 L 17,21 L 7,21 Z M 10.5,18 L 13.5,18";
+        public const string Heart = "M 12,20.5 C 12,20.5 4,15.2 4,9.3 C 4,6.4 6.2,4.5 8.7,4.5 C 10.3,4.5 11.4,5.4 12,6.4 C 12.6,5.4 13.7,4.5 15.3,4.5 C 17.8,4.5 20,6.4 20,9.3 C 20,15.2 12,20.5 12,20.5 Z";
     }
 }

@@ -396,8 +396,9 @@ namespace BlueForge.Views
             _device = device;
             _protocolText.Text = device.Protocol;
             _protocolValue.Text = device.Protocol == "BLE" ? "Bluetooth LE" : "Bluetooth Classic";
-            _batteryRow.Height = device.BatteryPercent.HasValue ? 36 : 24;
-            _batteryHolder.Child = Icons.CreateBatteryRing(device.BatteryPercent, 32, HorizontalAlignment.Right);
+            int? liveBat = device.Status == DeviceConnectionStatus.Connected ? device.BatteryPercent : (int?)null;
+            _batteryRow.Height = liveBat.HasValue ? 36 : 24;
+            _batteryHolder.Child = Icons.CreateBatteryRing(liveBat, 32, HorizontalAlignment.Right);
             ApplyStatusPill(device.Status);
             bool isConnected = device.Status == DeviceConnectionStatus.Connected;
             _connectBtnText.Text = LocalizationService.Get(isConnected ? "BtnDisconnect" : "BtnConnect");
@@ -441,8 +442,9 @@ namespace BlueForge.Views
                 _protocolValue.Text = device.Protocol == "BLE" ? "Bluetooth LE" : "Bluetooth Classic";
                 _macValue.Text = device.FormattedMac;
 
-                _batteryRow.Height = device.BatteryPercent.HasValue ? 36 : 24;
-                _batteryHolder.Child = Icons.CreateBatteryRing(device.BatteryPercent, 32, HorizontalAlignment.Right);
+                int? liveBat = device.Status == DeviceConnectionStatus.Connected ? device.BatteryPercent : (int?)null;
+                _batteryRow.Height = liveBat.HasValue ? 36 : 24;
+                _batteryHolder.Child = Icons.CreateBatteryRing(liveBat, 32, HorizontalAlignment.Right);
 
                 ApplyStatusPill(device.Status);
 
