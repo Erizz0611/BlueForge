@@ -26,16 +26,16 @@ namespace BlueForge.Views
 
         private readonly Button _removeBtn;
 
-        // Soundcore ANC / Transparency / Normal card
-        private readonly Border _soundcoreCard;
-        private readonly TextBlock _lblSoundcoreTitle;
-        private readonly TextBlock _soundcoreStatusText;
-        private readonly Button _scAncBtn;
-        private readonly Button _scTransBtn;
-        private readonly Button _scNormalBtn;
-        private readonly TextBlock _soundcoreHint;
-        private SoundcoreAmbientMode? _currentSoundcoreMode;
-        private bool _soundcoreBusy;
+        // Multi-brand ANC / Transparency / Normal card
+        private readonly Border _ambientCard;
+        private readonly TextBlock _lblAmbientTitle;
+        private readonly TextBlock _ambientStatusText;
+        private readonly Button _ambAncBtn;
+        private readonly Button _ambTransBtn;
+        private readonly Button _ambNormalBtn;
+        private readonly TextBlock _ambientHint;
+        private AmbientMode? _currentAmbientMode;
+        private bool _ambientBusy;
 
         private readonly TextBox _nameBox;
         private readonly TextBlock _originalHint;
@@ -69,7 +69,7 @@ namespace BlueForge.Views
         public event Action<BluetoothDeviceInfo, string, DeviceCategory, DeviceBrand?, string> SaveRequested;
         public event Action<BluetoothDeviceInfo> RestoreRequested;
         public event Action<BluetoothDeviceInfo> RemoveRequested;
-        public event Action<BluetoothDeviceInfo, SoundcoreAmbientMode> SoundcoreModeRequested;
+        public event Action<BluetoothDeviceInfo, AmbientMode> AmbientModeRequested;
         public event Action<bool> AdvancedBrandToggled;
 
         public DeviceInspectorView()
@@ -280,8 +280,8 @@ namespace BlueForge.Views
             };
             content.Children.Add(_removeBtn);
 
-            // Soundcore Controls card (visible only when EffectiveBrand == Soundcore)
-            _soundcoreCard = new Border
+            // Multi-brand Ambient Controls card (visible for Soundcore, Sony, Samsung, Bose, Sennheiser, Xiaomi)
+            _ambientCard = new Border
             {
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
@@ -289,53 +289,53 @@ namespace BlueForge.Views
                 Margin = new Thickness(0, 0, 0, 12),
                 Visibility = Visibility.Collapsed
             };
-            _soundcoreCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
-            _soundcoreCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            _ambientCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            _ambientCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
 
-            var scStack = new StackPanel();
-            var scHeader = new Grid { Margin = new Thickness(0, 0, 0, 8) };
-            scHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            scHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var ambStack = new StackPanel();
+            var ambHeader = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            ambHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ambHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            _lblSoundcoreTitle = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-            _lblSoundcoreTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-            _soundcoreStatusText = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
-            _soundcoreStatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
-            Grid.SetColumn(_soundcoreStatusText, 1);
-            scHeader.Children.Add(_lblSoundcoreTitle);
-            scHeader.Children.Add(_soundcoreStatusText);
+            _lblAmbientTitle = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            _lblAmbientTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            _ambientStatusText = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+            _ambientStatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            Grid.SetColumn(_ambientStatusText, 1);
+            ambHeader.Children.Add(_lblAmbientTitle);
+            ambHeader.Children.Add(_ambientStatusText);
 
-            var scModes = new Grid();
-            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
-            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
-            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var ambModes = new Grid();
+            ambModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            ambModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
+            ambModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.35, GridUnitType.Star) });
+            ambModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
+            ambModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-            _scAncBtn = CreateSoundcoreModeBtn(SoundcoreAmbientMode.NoiseCanceling);
-            _scTransBtn = CreateSoundcoreModeBtn(SoundcoreAmbientMode.Transparency);
-            _scNormalBtn = CreateSoundcoreModeBtn(SoundcoreAmbientMode.Normal);
-            Grid.SetColumn(_scAncBtn, 0);
-            Grid.SetColumn(_scTransBtn, 2);
-            Grid.SetColumn(_scNormalBtn, 4);
-            scModes.Children.Add(_scAncBtn);
-            scModes.Children.Add(_scTransBtn);
-            scModes.Children.Add(_scNormalBtn);
+            _ambAncBtn = CreateAmbientModeBtn(AmbientMode.NoiseCanceling);
+            _ambTransBtn = CreateAmbientModeBtn(AmbientMode.Transparency);
+            _ambNormalBtn = CreateAmbientModeBtn(AmbientMode.Normal);
+            Grid.SetColumn(_ambAncBtn, 0);
+            Grid.SetColumn(_ambTransBtn, 2);
+            Grid.SetColumn(_ambNormalBtn, 4);
+            ambModes.Children.Add(_ambAncBtn);
+            ambModes.Children.Add(_ambTransBtn);
+            ambModes.Children.Add(_ambNormalBtn);
 
-            _soundcoreHint = new TextBlock
+            _ambientHint = new TextBlock
             {
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 6, 0, 0),
                 Visibility = Visibility.Collapsed
             };
-            _soundcoreHint.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            _ambientHint.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
 
-            scStack.Children.Add(scHeader);
-            scStack.Children.Add(scModes);
-            scStack.Children.Add(_soundcoreHint);
-            _soundcoreCard.Child = scStack;
-            content.Children.Add(_soundcoreCard);
+            ambStack.Children.Add(ambHeader);
+            ambStack.Children.Add(ambModes);
+            ambStack.Children.Add(_ambientHint);
+            _ambientCard.Child = ambStack;
+            content.Children.Add(_ambientCard);
 
             // Hairline divider
             var divider = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 12) };
@@ -401,7 +401,7 @@ namespace BlueForge.Views
             _brandBox.SelectionChanged += (s, e) =>
             {
                 if (_suppressBinding || _device == null) return;
-                UpdateSoundcoreCardVisibility(GetEffectivePreviewBrand());
+                UpdateAmbientCardVisibility(GetEffectivePreviewBrand());
             };
             content.Children.Add(_brandBox);
 
@@ -493,12 +493,12 @@ namespace BlueForge.Views
             }
         }
 
-        public void SetSoundcoreModeState(SoundcoreAmbientMode? mode, bool busy)
+        public void SetAmbientModeState(AmbientMode? mode, bool busy)
         {
-            _currentSoundcoreMode = mode;
-            _soundcoreBusy = busy;
-            _soundcoreStatusText.Text = busy ? LocalizationService.Get("SoundcoreSyncing") : string.Empty;
-            UpdateSoundcoreButtons();
+            _currentAmbientMode = mode;
+            _ambientBusy = busy;
+            _ambientStatusText.Text = busy ? LocalizationService.Get("AmbientSyncing") : string.Empty;
+            UpdateAmbientButtons();
         }
 
         public void UpdateLiveMetadata(BluetoothDeviceInfo device)
@@ -515,7 +515,7 @@ namespace BlueForge.Views
             _pendingHint.Visibility = device.HasPendingRestart ? Visibility.Visible : Visibility.Collapsed;
             bool isBle = string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
             _restoreBtn.IsEnabled = !isBle && device.IsRenamed;
-            UpdateSoundcoreCardVisibility(device.EffectiveBrand);
+            UpdateAmbientCardVisibility(device.EffectiveBrand);
         }
 
         public void SetDevice(BluetoothDeviceInfo device, bool clearFeedback = true)
@@ -566,7 +566,7 @@ namespace BlueForge.Views
                 SelectCategoryInCombo(device.UserCategory);
                 RebuildBrandItems(device.DetectedBrand, device.UserBrand);
                 _brandBox.IsEnabled = _advancedBrandToggle.IsChecked == true;
-                UpdateSoundcoreCardVisibility(device.EffectiveBrand);
+                UpdateAmbientCardVisibility(device.EffectiveBrand);
 
                 _bleLockHint.Text = LocalizationService.Get("HintBleRenameLocked");
                 _bleLockHint.Visibility = isBle ? Visibility.Visible : Visibility.Collapsed;
@@ -658,12 +658,12 @@ namespace BlueForge.Views
             _lblBrand.Text = LocalizationService.Get("LabelBrand");
             _advancedBrandToggle.Content = LocalizationService.Get("ToggleAdvancedBrand");
             _lblNote.Text = LocalizationService.Get("LabelNote");
-            _lblSoundcoreTitle.Text = LocalizationService.Get("SoundcoreSectionTitle");
-            _scAncBtn.Content = LocalizationService.Get("ModeAnc");
-            _scTransBtn.Content = LocalizationService.Get("ModeTransparency");
-            _scNormalBtn.Content = LocalizationService.Get("ModeNormal");
-            _soundcoreHint.Text = LocalizationService.Get("SoundcoreConnectHint");
-            _soundcoreStatusText.Text = _soundcoreBusy ? LocalizationService.Get("SoundcoreSyncing") : string.Empty;
+            _lblAmbientTitle.Text = LocalizationService.Format("AmbientSectionTitle", GetBrandDisplayName(GetEffectivePreviewBrand()));
+            _ambAncBtn.Content = LocalizationService.Get("ModeAnc");
+            _ambTransBtn.Content = LocalizationService.Get("ModeTransparency");
+            _ambNormalBtn.Content = LocalizationService.Get("ModeNormal");
+            _ambientHint.Text = LocalizationService.Get("AmbientConnectHint");
+            _ambientStatusText.Text = _ambientBusy ? LocalizationService.Get("AmbientSyncing") : string.Empty;
             _saveBtn.Content = LocalizationService.Get("BtnSave");
             _restoreBtn.Content = LocalizationService.Get("BtnRestoreOriginal");
             _bleLockHint.Text = LocalizationService.Get("HintBleRenameLocked");
@@ -751,40 +751,43 @@ namespace BlueForge.Views
                 AdvancedBrandToggled(enabled);
         }
 
-        private Button CreateSoundcoreModeBtn(SoundcoreAmbientMode mode)
+        private Button CreateAmbientModeBtn(AmbientMode mode)
         {
             var btn = new Button();
             btn.SetResourceReference(FrameworkElement.StyleProperty, "ModeSegmentButtonStyle");
             btn.Click += (s, e) =>
             {
-                if (_device != null && !_soundcoreBusy && SoundcoreModeRequested != null)
-                    SoundcoreModeRequested(_device, mode);
+                if (_device != null && !_ambientBusy && AmbientModeRequested != null)
+                    AmbientModeRequested(_device, mode);
             };
             return btn;
         }
 
-        private void UpdateSoundcoreCardVisibility(DeviceBrand effectiveBrand)
+        private void UpdateAmbientCardVisibility(DeviceBrand effectiveBrand)
         {
-            bool show = effectiveBrand == DeviceBrand.Soundcore;
-            _soundcoreCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            bool show = DeviceBrandHelper.SupportsAmbientControl(effectiveBrand);
+            _ambientCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             if (show)
-                UpdateSoundcoreButtons();
+            {
+                _lblAmbientTitle.Text = LocalizationService.Format("AmbientSectionTitle", GetBrandDisplayName(effectiveBrand));
+                UpdateAmbientButtons();
+            }
         }
 
-        private void UpdateSoundcoreButtons()
+        private void UpdateAmbientButtons()
         {
             bool connected = _device != null && _device.Status == DeviceConnectionStatus.Connected;
-            bool canClick = connected && !_soundcoreBusy;
-            _scAncBtn.IsEnabled = canClick;
-            _scTransBtn.IsEnabled = canClick;
-            _scNormalBtn.IsEnabled = canClick;
+            bool canClick = connected && !_ambientBusy;
+            _ambAncBtn.IsEnabled = canClick;
+            _ambTransBtn.IsEnabled = canClick;
+            _ambNormalBtn.IsEnabled = canClick;
 
-            _scAncBtn.Tag = _currentSoundcoreMode == SoundcoreAmbientMode.NoiseCanceling ? "Active" : "Inactive";
-            _scTransBtn.Tag = _currentSoundcoreMode == SoundcoreAmbientMode.Transparency ? "Active" : "Inactive";
-            _scNormalBtn.Tag = _currentSoundcoreMode == SoundcoreAmbientMode.Normal ? "Active" : "Inactive";
+            _ambAncBtn.Tag = _currentAmbientMode == AmbientMode.NoiseCanceling ? "Active" : "Inactive";
+            _ambTransBtn.Tag = _currentAmbientMode == AmbientMode.Transparency ? "Active" : "Inactive";
+            _ambNormalBtn.Tag = _currentAmbientMode == AmbientMode.Normal ? "Active" : "Inactive";
 
-            _soundcoreHint.Text = LocalizationService.Get("SoundcoreConnectHint");
-            _soundcoreHint.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
+            _ambientHint.Text = LocalizationService.Get("AmbientConnectHint");
+            _ambientHint.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void RebuildBrandItems(DeviceBrand detectedBrand, DeviceBrand? userBrand)
@@ -863,12 +866,12 @@ namespace BlueForge.Views
             }
         }
 
-        public static string GetSoundcoreModeDisplayName(SoundcoreAmbientMode mode)
+        public static string GetAmbientModeDisplayName(AmbientMode mode)
         {
             switch (mode)
             {
-                case SoundcoreAmbientMode.NoiseCanceling: return LocalizationService.Get("ModeAnc");
-                case SoundcoreAmbientMode.Transparency: return LocalizationService.Get("ModeTransparency");
+                case AmbientMode.NoiseCanceling: return LocalizationService.Get("ModeAnc");
+                case AmbientMode.Transparency: return LocalizationService.Get("ModeTransparency");
                 default: return LocalizationService.Get("ModeNormal");
             }
         }

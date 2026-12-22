@@ -15,10 +15,29 @@ namespace BlueForge.Models
         Xiaomi = 10
     }
 
-    public enum SoundcoreAmbientMode
+    public enum AmbientMode
     {
         NoiseCanceling = 0,
         Transparency = 1,
         Normal = 2
+    }
+
+    public static class DeviceBrandHelper
+    {
+        public static bool SupportsAmbientControl(DeviceBrand brand)
+        {
+            switch (brand)
+            {
+                case DeviceBrand.Soundcore:
+                case DeviceBrand.Sony:
+                case DeviceBrand.Samsung:
+                case DeviceBrand.Bose:
+                case DeviceBrand.Sennheiser:
+                case DeviceBrand.Xiaomi:
+                    return true;
+                default:
+                    return false;
+            }
+        }
     }
 }

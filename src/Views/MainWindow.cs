@@ -30,14 +30,14 @@ namespace BlueForge.Views
     {
         private readonly ConfigService _configService;
         private readonly BluetoothService _btService;
-        private readonly SoundcoreService _soundcoreService;
+        private readonly AmbientControlService _ambientService;
         private readonly ThemeService _themeService;
         private readonly LocalizationService _locService;
         private readonly UpdateService _updateService;
         private readonly AppConfig _config;
         private readonly string _appVersion;
-        private CancellationTokenSource _soundcoreStateCts;
-        private string _lastSyncedSoundcoreMac;
+        private CancellationTokenSource _ambientStateCts;
+        private string _lastSyncedAmbientMac;
 
         private const int WM_DEVICECHANGE = 0x0219;
 
@@ -110,7 +110,7 @@ namespace BlueForge.Views
         {
             _configService = configService;
             _btService = btService;
-            _soundcoreService = new SoundcoreService();
+            _ambientService = new AmbientControlService();
             _themeService = themeService;
             _locService = locService;
             _updateService = updateService;
@@ -164,10 +164,10 @@ namespace BlueForge.Views
             {
                 _autoRefreshTimer.Stop();
                 _deviceChangeDebounceTimer.Stop();
-                if (_soundcoreStateCts != null)
+                if (_ambientStateCts != null)
                 {
-                    _soundcoreStateCts.Cancel();
-                    _soundcoreStateCts = null;
+                    _ambientStateCts.Cancel();
+                    _ambientStateCts = null;
                 }
                 if (_hwndSource != null)
                 {
@@ -287,7 +287,7 @@ namespace BlueForge.Views
             _inspector.SaveRequested += OnInspectorSave;
             _inspector.RestoreRequested += OnInspectorRestore;
             _inspector.RemoveRequested += OnInspectorRemove;
-            _inspector.SoundcoreModeRequested += OnSoundcoreModeRequested;
+            _inspector.AmbientModeRequested += OnAmbientModeRequested;
             _inspector.AdvancedBrandToggled += enabled =>
             {
                 _config.AdvancedBrandEdit = enabled;
@@ -747,7 +747,7 @@ namespace BlueForge.Views
                 var item = _deviceList.SelectedItem as ListBoxItem;
                 var dev = item != null ? item.Tag as BluetoothDeviceInfo : null;
                 _inspector.SetDevice(dev);
-                MaybeSyncSoundcoreState(dev);
+                MaybeSyncAmbientState(dev);
             };
 
             _emptyStatePanel = new StackPanel
@@ -1034,7 +1034,7 @@ namespace BlueForge.Views
                     _inspector.UpdateLiveMetadata(selDev);
                 else
                     _inspector.SetDevice(selDev, false);
-                MaybeSyncSoundcoreState(selDev);
+                MaybeSyncAmbientState(selDev);
             }
             else if (list.Count == 0 || _deviceList.SelectedItem == null)
             {
@@ -1235,63 +1235,63 @@ namespace BlueForge.Views
             }
         }
 
-        private async void MaybeSyncSoundcoreState(BluetoothDeviceInfo device)
+        private async void MaybeSyncAmbientState(BluetoothDeviceInfo device)
         {
-            if (device == null || device.EffectiveBrand != DeviceBrand.Soundcore || device.Status != DeviceConnectionStatus.Connected)
+            if (device == null || !DeviceBrandHelper.SupportsAmbientControl(device.EffectiveBrand) || device.Status != DeviceConnectionStatus.Connected)
             {
-                _lastSyncedSoundcoreMac = null;
-                if (_soundcoreStateCts != null)
+                _lastSyncedAmbientMac = null;
+                if (_ambientStateCts != null)
                 {
-                    _soundcoreStateCts.Cancel();
-                    _soundcoreStateCts = null;
+                    _ambientStateCts.Cancel();
+                    _ambientStateCts = null;
                 }
-                _inspector.SetSoundcoreModeState(null, false);
+                _inspector.SetAmbientModeState(null, false);
                 return;
             }
 
-            if (string.Equals(_lastSyncedSoundcoreMac, device.MacAddress, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(_lastSyncedAmbientMac, device.MacAddress, StringComparison.OrdinalIgnoreCase))
                 return;
 
-            _lastSyncedSoundcoreMac = device.MacAddress;
-            if (_soundcoreStateCts != null)
-                _soundcoreStateCts.Cancel();
+            _lastSyncedAmbientMac = device.MacAddress;
+            if (_ambientStateCts != null)
+                _ambientStateCts.Cancel();
             var cts = new CancellationTokenSource();
-            _soundcoreStateCts = cts;
+            _ambientStateCts = cts;
 
-            _inspector.SetSoundcoreModeState(null, true);
+            _inspector.SetAmbientModeState(null, true);
             try
             {
-                var state = await _soundcoreService.ReadStateAsync(device, cts.Token);
+                var state = await _ambientService.ReadStateAsync(device, cts.Token);
                 if (cts.IsCancellationRequested) return;
-                _inspector.SetSoundcoreModeState(state.CurrentMode, false);
+                _inspector.SetAmbientModeState(state.CurrentMode, false);
             }
             catch
             {
                 if (!cts.IsCancellationRequested)
-                    _inspector.SetSoundcoreModeState(null, false);
+                    _inspector.SetAmbientModeState(null, false);
             }
         }
 
-        private async void OnSoundcoreModeRequested(BluetoothDeviceInfo device, SoundcoreAmbientMode mode)
+        private async void OnAmbientModeRequested(BluetoothDeviceInfo device, AmbientMode mode)
         {
             if (device == null || _isBusy) return;
             _isBusy = true;
-            _inspector.SetSoundcoreModeState(null, true);
+            _inspector.SetAmbientModeState(null, true);
             try
             {
-                var res = await _soundcoreService.SetAmbientModeAsync(device, mode);
+                var res = await _ambientService.SetAmbientModeAsync(device, mode);
                 if (res.Success)
                 {
-                    _inspector.SetSoundcoreModeState(mode, false);
+                    _inspector.SetAmbientModeState(mode, false);
                     _inspector.ShowFeedback(
-                        LocalizationService.Format("MsgSoundcoreApplied", DeviceInspectorView.GetSoundcoreModeDisplayName(mode)),
+                        LocalizationService.Format("MsgAmbientApplied", DeviceInspectorView.GetAmbientModeDisplayName(mode)),
                         "positive");
                 }
                 else
                 {
-                    _inspector.SetSoundcoreModeState(null, false);
+                    _inspector.SetAmbientModeState(null, false);
                     _inspector.ShowFeedback(
-                        LocalizationService.Format(res.MessageKey, res.Detail),
+                        LocalizationService.Format(res.MessageKey, DeviceInspectorView.GetBrandDisplayName(device.EffectiveBrand), res.Detail),
                         "negative");
                 }
             }
