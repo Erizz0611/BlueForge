@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using BlueForge.Models;
@@ -362,12 +363,12 @@ namespace BlueForge.Views
 
             _updateDot = new Ellipse
             {
-                Width = 6,
-                Height = 6,
+                Width = 7,
+                Height = 7,
                 Margin = new Thickness(0, 0, 7, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            _updateDot.SetResourceReference(Shape.FillProperty, "TextMutedBrush");
+            SetUpdateDotState("PositiveDotBrush", true);
 
             _updateStatusText = new TextBlock
             {
@@ -1497,6 +1498,29 @@ namespace BlueForge.Views
 
         // --- Auto-Update ---
 
+        private void SetUpdateDotState(string brushKey, bool pulse)
+        {
+            _updateDot.SetResourceReference(Shape.FillProperty, brushKey);
+            if (pulse)
+            {
+                var anim = new DoubleAnimation
+                {
+                    From = 1.0,
+                    To = 0.25,
+                    Duration = new Duration(TimeSpan.FromMilliseconds(1100)),
+                    AutoReverse = true,
+                    RepeatBehavior = RepeatBehavior.Forever,
+                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                };
+                _updateDot.BeginAnimation(UIElement.OpacityProperty, anim);
+            }
+            else
+            {
+                _updateDot.BeginAnimation(UIElement.OpacityProperty, null);
+                _updateDot.Opacity = 1.0;
+            }
+        }
+
         private async void CheckUpdatesInBackgroundAsync(bool silent)
         {
             if (!silent)
@@ -1511,19 +1535,19 @@ namespace BlueForge.Views
                 if (res.HasUpdate && res.Manifest != null)
                 {
                     _availableUpdate = res.Manifest;
-                    _updateDot.SetResourceReference(Shape.FillProperty, "AccentBrush");
+                    SetUpdateDotState("AccentBrush", false);
                     _updateStatusText.Text = LocalizationService.Format("UpdateAvailableShort", res.Manifest.Version);
                     _updateBannerText.Text = LocalizationService.Format("UpdateBannerText", res.Manifest.Version);
                     _updateBanner.Visibility = Visibility.Visible;
                 }
                 else if (!string.IsNullOrEmpty(res.ErrorMessage) && !silent)
                 {
-                    _updateDot.SetResourceReference(Shape.FillProperty, "WarningDotBrush");
+                    SetUpdateDotState("WarningDotBrush", false);
                     _updateStatusText.Text = LocalizationService.Get("UpdateCheckFailed");
                 }
                 else
                 {
-                    _updateDot.SetResourceReference(Shape.FillProperty, "TextMutedBrush");
+                    SetUpdateDotState("PositiveDotBrush", true);
                     _updateStatusText.Text = LocalizationService.Get("UpdateUpToDate");
                 }
             }
