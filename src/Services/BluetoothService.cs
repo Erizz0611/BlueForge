@@ -133,13 +133,12 @@ namespace BlueForge.Services
                     if (node.IsConnected == true)
                         connectedByMac.Add(mac);
 
-                    // Fill name from primary PnP node if Registry/Win32 lacked one
-                    if (node.IsPrimaryDevNode && string.IsNullOrWhiteSpace(dev.CurrentName))
+                    // Prefer primary PnP DEVPKEY_Device_FriendlyName (matches Windows 10/11 Settings & Quick Settings,
+                    // and preserves custom BLE renames even when BTHPORT\Name is refreshed from firmware)
+                    if (node.IsPrimaryDevNode && !string.IsNullOrWhiteSpace(node.FriendlyName))
                     {
-                        string pnpName = !string.IsNullOrWhiteSpace(node.FriendlyName)
-                            ? node.FriendlyName.Trim()
-                            : string.Empty;
-                        if (!string.IsNullOrEmpty(pnpName) && !IsGenericDriverName(pnpName))
+                        string pnpName = node.FriendlyName.Trim();
+                        if (!IsGenericDriverName(pnpName))
                             dev.CurrentName = pnpName;
                     }
                 }
@@ -1253,6 +1252,7 @@ namespace BlueForge.Services
         {
             string n = name.ToLowerInvariant();
             return n == "bluetooth device"
+                || n == "bluetooth le device"
                 || n == "generic access profile"
                 || n == "generic attribute profile"
                 || n == "device information service"
