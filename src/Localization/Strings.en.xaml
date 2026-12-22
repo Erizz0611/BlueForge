@@ -63,13 +63,11 @@
 
     <!-- Inspector -->
     <sys:String x:Key="InspectorEmptyTitle">Select a device</sys:String>
-    <sys:String x:Key="InspectorEmptyHint">Choose any device from the list to rename it, add a note, view battery, or manage connection.</sys:String>
+    <sys:String x:Key="InspectorEmptyHint">Choose any device from the list to rename it, add a note, view battery, or unpair it.</sys:String>
     <sys:String x:Key="LabelMac">MAC address</sys:String>
     <sys:String x:Key="LabelBattery">Battery</sys:String>
     <sys:String x:Key="LabelProtocol">Protocol</sys:String>
     <sys:String x:Key="TooltipCopyMac">Copy MAC</sys:String>
-    <sys:String x:Key="BtnConnect">Connect</sys:String>
-    <sys:String x:Key="BtnDisconnect">Disconnect</sys:String>
     <sys:String x:Key="BtnRemove">Unpair</sys:String>
 
     <sys:String x:Key="LabelDisplayName">Display name</sys:String>
@@ -149,12 +147,6 @@
     <sys:String x:Key="MsgRestartFailed">Failed to restart Bluetooth service: {0}</sys:String>
     <sys:String x:Key="MsgBthServiceMissing">Service bthserv was not found on this PC.</sys:String>
     <sys:String x:Key="MsgBthServiceDisabled">Service bthserv is disabled on this PC.</sys:String>
-    <sys:String x:Key="MsgConnectSent">Classic Bluetooth connect request sent.</sys:String>
-    <sys:String x:Key="MsgDisconnectSent">Disconnect request sent.</sys:String>
-    <sys:String x:Key="MsgConnectFailed">Could not actively connect this device. Turn it on or connect via Windows Settings.</sys:String>
-    <sys:String x:Key="MsgDisconnectFailed">Could not disconnect this device directly.</sys:String>
-    <sys:String x:Key="MsgBleConnectNotice">Sleeping BLE devices cannot be woken remotely on Windows. Press a button or move the device to reconnect.</sys:String>
-    <sys:String x:Key="MsgBleDisconnectNotice">BLE peripherals manage their own low-energy link. Power off the device or use Windows Bluetooth Settings to disconnect.</sys:String>
     <sys:String x:Key="MsgRemoveSuccess">Device unpaired successfully.</sys:String>
     <sys:String x:Key="MsgRemoveFailed">Could not remove device: {0}</sys:String>
     <sys:String x:Key="MsgOperationFailed">Operation failed.</sys:String>

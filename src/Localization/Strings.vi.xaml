@@ -63,13 +63,11 @@
 
     <!-- Inspector -->
     <sys:String x:Key="InspectorEmptyTitle">Chọn một thiết bị</sys:String>
-    <sys:String x:Key="InspectorEmptyHint">Nhấp vào bất kỳ thiết bị nào trong danh sách để đổi tên, thêm ghi chú, xem pin hoặc kết nối.</sys:String>
+    <sys:String x:Key="InspectorEmptyHint">Nhấp vào bất kỳ thiết bị nào trong danh sách để đổi tên, thêm ghi chú, xem pin hoặc gỡ ghép nối.</sys:String>
     <sys:String x:Key="LabelMac">Địa chỉ MAC</sys:String>
     <sys:String x:Key="LabelBattery">Pin</sys:String>
     <sys:String x:Key="LabelProtocol">Kết nối</sys:String>
     <sys:String x:Key="TooltipCopyMac">Sao chép MAC</sys:String>
-    <sys:String x:Key="BtnConnect">Kết nối</sys:String>
-    <sys:String x:Key="BtnDisconnect">Ngắt kết nối</sys:String>
     <sys:String x:Key="BtnRemove">Gỡ ghép nối</sys:String>
 
     <sys:String x:Key="LabelDisplayName">Tên hiển thị</sys:String>
@@ -149,12 +147,6 @@
     <sys:String x:Key="MsgRestartFailed">Không khởi động lại được dịch vụ Bluetooth: {0}</sys:String>
     <sys:String x:Key="MsgBthServiceMissing">Không tìm thấy dịch vụ bthserv trên máy này.</sys:String>
     <sys:String x:Key="MsgBthServiceDisabled">Dịch vụ bthserv đang bị vô hiệu hóa (Disabled).</sys:String>
-    <sys:String x:Key="MsgConnectSent">Đã gửi lệnh kết nối Bluetooth Classic.</sys:String>
-    <sys:String x:Key="MsgDisconnectSent">Đã gửi lệnh ngắt kết nối.</sys:String>
-    <sys:String x:Key="MsgConnectFailed">Không thể chủ động kết nối thiết bị này. Hãy bật thiết bị hoặc kết nối từ Windows Settings.</sys:String>
-    <sys:String x:Key="MsgDisconnectFailed">Không thể ngắt kết nối trực tiếp thiết bị này.</sys:String>
-    <sys:String x:Key="MsgBleConnectNotice">Thiết bị BLE đang ở chế độ ngủ không thể đánh thức từ xa trên Windows. Hãy bấm/nhấn nút trên thiết bị để tự kết nối lại.</sys:String>
-    <sys:String x:Key="MsgBleDisconnectNotice">Thiết bị BLE tự quản lý liên kết nguồn thấp. Nếu muốn ngắt ngay, hãy tắt nguồn thiết bị hoặc dùng Windows Bluetooth Settings.</sys:String>
     <sys:String x:Key="MsgRemoveSuccess">Đã gỡ ghép nối thiết bị.</sys:String>
     <sys:String x:Key="MsgRemoveFailed">Không gỡ được thiết bị: {0}</sys:String>
     <sys:String x:Key="MsgOperationFailed">Thao tác không thành công.</sys:String>

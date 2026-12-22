@@ -24,8 +24,6 @@ namespace BlueForge.Views
         private readonly Border _batteryHolder;
         private readonly TextBlock _protocolValue;
 
-        private readonly Button _connectBtn;
-        private readonly TextBlock _connectBtnText;
         private readonly Button _removeBtn;
 
         // Soundcore ANC / Transparency / Normal card
@@ -70,7 +68,6 @@ namespace BlueForge.Views
 
         public event Action<BluetoothDeviceInfo, string, DeviceCategory, DeviceBrand?, string> SaveRequested;
         public event Action<BluetoothDeviceInfo> RestoreRequested;
-        public event Action<BluetoothDeviceInfo, bool> ToggleConnectRequested;
         public event Action<BluetoothDeviceInfo> RemoveRequested;
         public event Action<BluetoothDeviceInfo, SoundcoreAmbientMode> SoundcoreModeRequested;
         public event Action<bool> AdvancedBrandToggled;
@@ -269,38 +266,19 @@ namespace BlueForge.Views
             metaCard.Child = metaStack;
             content.Children.Add(metaCard);
 
-            // Quick actions: Connect/Disconnect + Remove
-            var actionRow = new Grid { Margin = new Thickness(0, 0, 0, 12) };
-            actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
-            actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            _connectBtn = new Button();
-            _connectBtn.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
-            var connContent = new StackPanel { Orientation = Orientation.Horizontal };
-            connContent.Children.Add(Icons.Create(Icons.Plug, 13, "TextPrimaryBrush"));
-            _connectBtnText = new TextBlock { Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            connContent.Children.Add(_connectBtnText);
-            _connectBtn.Content = connContent;
-            _connectBtn.Click += (s, e) =>
+            // Quick action: Remove / Unpair (connect/disconnect is handled via Windows Settings)
+            _removeBtn = new Button
             {
-                if (_device != null && ToggleConnectRequested != null)
-                    ToggleConnectRequested(_device, _device.Status != DeviceConnectionStatus.Connected);
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(0, 0, 0, 12)
             };
-            Grid.SetColumn(_connectBtn, 0);
-
-            _removeBtn = new Button();
             _removeBtn.SetResourceReference(FrameworkElement.StyleProperty, "DangerButtonStyle");
             _removeBtn.Click += (s, e) =>
             {
                 if (_device != null && RemoveRequested != null)
                     RemoveRequested(_device);
             };
-            Grid.SetColumn(_removeBtn, 2);
-
-            actionRow.Children.Add(_connectBtn);
-            actionRow.Children.Add(_removeBtn);
-            content.Children.Add(actionRow);
+            content.Children.Add(_removeBtn);
 
             // Soundcore Controls card (visible only when EffectiveBrand == Soundcore)
             _soundcoreCard = new Border
@@ -533,9 +511,6 @@ namespace BlueForge.Views
             _batteryRow.Height = liveBat.HasValue ? 36 : 24;
             _batteryHolder.Child = Icons.CreateBatteryRing(liveBat, 32, HorizontalAlignment.Right);
             ApplyStatusPill(device.Status);
-            bool isConnected = device.Status == DeviceConnectionStatus.Connected;
-            _connectBtnText.Text = LocalizationService.Get(isConnected ? "BtnDisconnect" : "BtnConnect");
-            _connectBtn.IsEnabled = device.Status != DeviceConnectionStatus.Ghost;
             _pendingHint.Text = LocalizationService.Get("HintPendingRestart");
             _pendingHint.Visibility = device.HasPendingRestart ? Visibility.Visible : Visibility.Collapsed;
             bool isBle = string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
@@ -582,10 +557,6 @@ namespace BlueForge.Views
                 _batteryHolder.Child = Icons.CreateBatteryRing(liveBat, 32, HorizontalAlignment.Right);
 
                 ApplyStatusPill(device.Status);
-
-                bool isConnected = device.Status == DeviceConnectionStatus.Connected;
-                _connectBtnText.Text = LocalizationService.Get(isConnected ? "BtnDisconnect" : "BtnConnect");
-                _connectBtn.IsEnabled = device.Status != DeviceConnectionStatus.Ghost;
 
                 bool isBle = string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
                 _nameBox.Text = device.CurrentName;

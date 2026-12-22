@@ -18,14 +18,12 @@ namespace BlueForge.Services
         public bool Success { get; set; }
         public string MessageKey { get; set; }
         public string Detail { get; set; }
-        public bool IsBleSleepNotice { get; set; }
 
-        public OperationResult(bool success, string messageKey, string detail = null, bool isBleSleepNotice = false)
+        public OperationResult(bool success, string messageKey, string detail = null)
         {
             Success = success;
             MessageKey = messageKey ?? string.Empty;
             Detail = detail ?? string.Empty;
-            IsBleSleepNotice = isBleSleepNotice;
         }
     }
 
@@ -587,34 +585,6 @@ namespace BlueForge.Services
             });
         }
 
-        public Task<OperationResult> SetDeviceConnectionAsync(BluetoothDeviceInfo device, bool connect)
-        {
-            return Task.Run(() =>
-            {
-                if (device == null)
-                    return new OperationResult(false, "MsgOperationFailed");
-
-                if (string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (connect)
-                    {
-                        return new OperationResult(false, "MsgBleConnectNotice", null, true);
-                    }
-                    // Attempt Win32 service disable if any installed Classic/dual-mode services exist
-                    bool anyChanged = TryToggleClassicServices(device, false);
-                    if (anyChanged)
-                        return new OperationResult(true, "MsgDisconnectSent");
-                    return new OperationResult(false, "MsgBleDisconnectNotice", null, true);
-                }
-
-                bool ok = TryToggleClassicServices(device, connect);
-                if (ok)
-                    return new OperationResult(true, connect ? "MsgConnectSent" : "MsgDisconnectSent");
-
-                return new OperationResult(false, connect ? "MsgConnectFailed" : "MsgDisconnectFailed");
-            });
-        }
-
         public Task<OperationResult> RemoveDeviceAsync(BluetoothDeviceInfo device)
         {
             return Task.Run(() =>
@@ -964,73 +934,6 @@ namespace BlueForge.Services
             {
                 NativeBluetooth.SetupDiDestroyDeviceInfoList(hInfo);
             }
-        }
-
-        private static bool TryToggleClassicServices(BluetoothDeviceInfo device, bool enable)
-        {
-            ulong addr;
-            if (!TryParseMacUlong(device.MacAddress, out addr))
-                return false;
-
-            var radios = GetLocalRadioHandles();
-            if (radios.Count == 0)
-                return false;
-
-            uint flag = enable ? NativeBluetooth.BLUETOOTH_SERVICE_ENABLE : NativeBluetooth.BLUETOOTH_SERVICE_DISABLE;
-            bool anySuccess = false;
-
-            try
-            {
-                foreach (var hRadio in radios)
-                {
-                    var info = new NativeBluetooth.BLUETOOTH_DEVICE_INFO
-                    {
-                        dwSize = (uint)Marshal.SizeOf(typeof(NativeBluetooth.BLUETOOTH_DEVICE_INFO)),
-                        Address = addr
-                    };
-
-                    NativeBluetooth.BluetoothGetDeviceInfo(hRadio, ref info);
-
-                    // Enumerate installed services dynamically per device
-                    uint count = 32;
-                    var services = new Guid[count];
-                    uint res = NativeBluetooth.BluetoothEnumerateInstalledServices(hRadio, ref info, ref count, services);
-
-                    var targets = new List<Guid>();
-                    if (res == NativeBluetooth.ERROR_SUCCESS && count > 0)
-                    {
-                        for (int i = 0; i < count; i++)
-                            targets.Add(services[i]);
-                    }
-                    else
-                    {
-                        targets.Add(NativeBluetooth.AudioSinkServiceGuid);
-                        targets.Add(NativeBluetooth.HandsfreeServiceGuid);
-                        targets.Add(NativeBluetooth.HeadsetServiceGuid);
-                        targets.Add(NativeBluetooth.HumanInterfaceDeviceServiceGuid);
-                    }
-
-                    foreach (var svcGuid in targets)
-                    {
-                        Guid g = svcGuid;
-                        uint sr = NativeBluetooth.BluetoothSetServiceState(hRadio, ref info, ref g, flag);
-                        if (sr == NativeBluetooth.ERROR_SUCCESS)
-                            anySuccess = true;
-                    }
-
-                    if (anySuccess)
-                        break;
-                }
-            }
-            finally
-            {
-                foreach (var h in radios)
-                {
-                    if (h != IntPtr.Zero)
-                        NativeBluetooth.CloseHandle(h);
-                }
-            }
-            return anySuccess;
         }
 
         private static void WriteRegistryName(BluetoothDeviceInfo device, string newName, bool isRestore = false)

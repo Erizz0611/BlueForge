@@ -216,7 +216,6 @@ namespace BlueForge.Views
         public const string ExportImport = "M 7,10 L 12,5 L 17,10 M 12,5 L 12,16 M 5,19 L 19,19";
         public const string ExternalLink = "M 14,4 L 20,4 L 20,10 M 20,4 L 11,13 M 18,14 L 18,19 L 5,19 L 5,6 L 10,6";
         public const string Warning = "M 12,3 L 21,19 L 3,19 Z M 12,10 L 12,14 M 12,16.8 L 12,17";
-        public const string Plug = "M 9,3 L 9,8 M 15,3 L 15,8 M 6,8 L 18,8 L 18,11 A 6,6 0 0 1 6,11 Z M 12,17 L 12,21";
         public const string Close = "M 6,6 L 18,18 M 18,6 L 6,18";
         public const string Devices = "M 3,6 L 15,6 L 15,15 L 3,15 Z M 7,18 L 11,18 M 17,10 L 21,10 L 21,19 L 17,19 Z";
         public const string Volume = "M 4,9 L 8,9 L 13,5 L 13,19 L 8,15 L 4,15 Z M 16.5,8.5 A 5,5 0 0 1 16.5,15.5 M 19,6 A 8.5,8.5 0 0 1 19,18";

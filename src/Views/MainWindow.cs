@@ -285,7 +285,6 @@ namespace BlueForge.Views
             _inspector.SetAdvancedBrandEnabled(_config.AdvancedBrandEdit == true);
             _inspector.SaveRequested += OnInspectorSave;
             _inspector.RestoreRequested += OnInspectorRestore;
-            _inspector.ToggleConnectRequested += OnInspectorToggleConnect;
             _inspector.RemoveRequested += OnInspectorRemove;
             _inspector.SoundcoreModeRequested += OnSoundcoreModeRequested;
             _inspector.AdvancedBrandToggled += enabled =>
@@ -1317,31 +1316,6 @@ namespace BlueForge.Views
             catch (Exception ex)
             {
                 _inspector.ShowFeedback(LocalizationService.Format("MsgSaveFailed", ex.Message), "negative");
-            }
-        }
-
-        private async void OnInspectorToggleConnect(BluetoothDeviceInfo device, bool connect)
-        {
-            if (_isBusy) return;
-            _isBusy = true;
-            try
-            {
-                var res = await _btService.SetDeviceConnectionAsync(device, connect);
-                if (res.Success)
-                {
-                    _inspector.ShowFeedback(LocalizationService.Get(res.MessageKey), "positive");
-                    RefreshDevices(device.MacAddress);
-                }
-                else
-                {
-                    _inspector.ShowFeedback(
-                        LocalizationService.Get(res.MessageKey),
-                        res.IsBleSleepNotice ? "info" : "warning");
-                }
-            }
-            finally
-            {
-                _isBusy = false;
             }
         }
 

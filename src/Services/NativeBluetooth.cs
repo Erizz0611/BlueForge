@@ -16,9 +16,6 @@ namespace BlueForge.Services
 
         public const uint SPDRP_FRIENDLYNAME = 0x0000000C;
 
-        public const uint BLUETOOTH_SERVICE_DISABLE = 0x00;
-        public const uint BLUETOOTH_SERVICE_ENABLE = 0x01;
-
         public const uint DEVPROP_TYPE_BOOLEAN = 0x00000011;
         public const uint DEVPROP_TYPE_BYTE = 0x00000003;
         public const uint DEVPROP_TYPE_GUID = 0x0000000D;
@@ -27,13 +24,6 @@ namespace BlueForge.Services
         public const uint CM_REENUMERATE_NORMAL = 0x00000000;
 
         public static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
-
-        // Standard Bluetooth Service GUIDs
-        public static readonly Guid AudioSinkServiceGuid = new Guid("0000110B-0000-1000-8000-00805F9B34FB");
-        public static readonly Guid HandsfreeServiceGuid = new Guid("0000111E-0000-1000-8000-00805F9B34FB");
-        public static readonly Guid HeadsetServiceGuid = new Guid("00001108-0000-1000-8000-00805F9B34FB");
-        public static readonly Guid AVRemoteControlServiceGuid = new Guid("0000110E-0000-1000-8000-00805F9B34FB");
-        public static readonly Guid HumanInterfaceDeviceServiceGuid = new Guid("00001124-0000-1000-8000-00805F9B34FB");
 
         // PnP DEVPROPKEYs
         public static readonly DEVPROPKEY DEVPKEY_Device_DeviceDesc =
@@ -165,30 +155,11 @@ namespace BlueForge.Services
         public static extern bool BluetoothFindDeviceClose(IntPtr hFind);
 
         [DllImport("BluetoothAPIs.dll", SetLastError = true)]
-        public static extern uint BluetoothGetDeviceInfo(
-            IntPtr hRadio,
-            ref BLUETOOTH_DEVICE_INFO pbtdi);
-
-        [DllImport("BluetoothAPIs.dll", SetLastError = true)]
         public static extern uint BluetoothUpdateDeviceRecord(
             ref BLUETOOTH_DEVICE_INFO pbtdi);
 
         [DllImport("BluetoothAPIs.dll", SetLastError = true)]
         public static extern uint BluetoothRemoveDevice(ref ulong pAddress);
-
-        [DllImport("BluetoothAPIs.dll", SetLastError = true)]
-        public static extern uint BluetoothEnumerateInstalledServices(
-            IntPtr hRadio,
-            ref BLUETOOTH_DEVICE_INFO pbtdi,
-            ref uint pcServiceInout,
-            [Out] Guid[] pGuidServices);
-
-        [DllImport("BluetoothAPIs.dll", SetLastError = true)]
-        public static extern uint BluetoothSetServiceState(
-            IntPtr hRadio,
-            ref BLUETOOTH_DEVICE_INFO pbtdi,
-            ref Guid pGuidService,
-            uint dwServiceFlags);
 
         [DllImport("SetupAPI.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         public static extern IntPtr SetupDiGetClassDevsW(
