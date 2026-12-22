@@ -30,6 +30,7 @@
     <sys:String x:Key="PageTitleRenamed">Renamed</sys:String>
     <sys:String x:Key="PageTitleGhost">Ghost / No-name</sys:String>
     <sys:String x:Key="SummaryPattern">{0} devices  ·  {1} connected  ·  {2} unnamed</sys:String>
+    <sys:String x:Key="ToggleHideGhosts">Hide ghosts</sys:String>
     <sys:String x:Key="BtnRestoreAll">Restore all</sys:String>
 
     <sys:String x:Key="ColDevice">Device</sys:String>

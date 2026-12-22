@@ -36,7 +36,7 @@ if (-not (Test-Path $csc)) {
     throw "csc.exe not found at $csc"
 }
 
-$outFull = Join-Path $root $OutDir
+$outFull = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $root $OutDir }
 if (-not (Test-Path $outFull)) {
     New-Item -ItemType Directory -Path $outFull -Force | Out-Null
 }

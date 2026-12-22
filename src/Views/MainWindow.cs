@@ -81,6 +81,7 @@ namespace BlueForge.Views
 
         private TextBlock _pageTitleText;
         private TextBlock _summaryText;
+        private CheckBox _hideGhostsToggle;
         private ComboBox _categoryFilterBox;
         private Button _restoreAllBtn;
 
@@ -621,6 +622,16 @@ namespace BlueForge.Views
             var filterStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(filterStack, 1);
 
+            _hideGhostsToggle = new CheckBox
+            {
+                Margin = new Thickness(0, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                IsChecked = _config.HideGhosts ?? true
+            };
+            _hideGhostsToggle.SetResourceReference(FrameworkElement.StyleProperty, "CompactToggleSwitchStyle");
+            _hideGhostsToggle.Checked += (s, e) => OnHideGhostsToggled(true);
+            _hideGhostsToggle.Unchecked += (s, e) => OnHideGhostsToggled(false);
+
             _restoreAllBtn = new Button { Height = 30, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 8, 0), FontSize = 12, Visibility = Visibility.Collapsed };
             _restoreAllBtn.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
             _restoreAllBtn.Click += OnRestoreAllClick;
@@ -638,6 +649,7 @@ namespace BlueForge.Views
                 }
             };
 
+            filterStack.Children.Add(_hideGhostsToggle);
             filterStack.Children.Add(_restoreAllBtn);
             filterStack.Children.Add(_categoryFilterBox);
             titleRow.Children.Add(titleStack);
@@ -860,6 +872,16 @@ namespace BlueForge.Views
 
             _summaryText.Text = LocalizationService.Format("SummaryPattern", total, conn, ghost);
             _restoreAllBtn.Visibility = renamed > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _hideGhostsToggle.Visibility = (ghost > 0 && _activeTab != DeviceFilterTab.Ghost)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+
+        private void OnHideGhostsToggled(bool hide)
+        {
+            _config.HideGhosts = hide;
+            _configService.Save(_config);
+            ApplyFilterAndRender();
         }
 
         private void UpdatePendingBar()
@@ -906,6 +928,13 @@ namespace BlueForge.Views
                     filtered = filtered.Where(d => d.Status == DeviceConnectionStatus.Ghost);
                     break;
             }
+
+            if (_activeTab != DeviceFilterTab.Ghost && _hideGhostsToggle.IsChecked == true)
+                filtered = filtered.Where(d => d.Status != DeviceConnectionStatus.Ghost);
+
+            _hideGhostsToggle.Visibility = (_allDevices.Any(d => d.Status == DeviceConnectionStatus.Ghost) && _activeTab != DeviceFilterTab.Ghost)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
 
             if (_categoryFilter != DeviceCategory.Auto)
                 filtered = filtered.Where(d => d.EffectiveCategory == _categoryFilter);
@@ -1486,6 +1515,7 @@ namespace BlueForge.Views
             if (_availableUpdate != null)
                 _updateBannerText.Text = LocalizationService.Format("UpdateBannerText", _availableUpdate.Version);
 
+            _hideGhostsToggle.Content = LocalizationService.Get("ToggleHideGhosts");
             _restoreAllBtn.Content = LocalizationService.Get("BtnRestoreAll");
             _colDevice.Text = LocalizationService.Get("ColDevice");
             _colType.Text = LocalizationService.Get("ColType");

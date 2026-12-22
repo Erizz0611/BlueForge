@@ -30,6 +30,7 @@
     <sys:String x:Key="PageTitleRenamed">Đã đổi tên</sys:String>
     <sys:String x:Key="PageTitleGhost">Mục rác không tên</sys:String>
     <sys:String x:Key="SummaryPattern">{0} thiết bị  ·  {1} đang kết nối  ·  {2} không tên</sys:String>
+    <sys:String x:Key="ToggleHideGhosts">Ẩn mục rác</sys:String>
     <sys:String x:Key="BtnRestoreAll">Khôi phục tất cả</sys:String>
 
     <sys:String x:Key="ColDevice">Thiết bị</sys:String>

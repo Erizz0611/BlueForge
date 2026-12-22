@@ -41,6 +41,9 @@ namespace BlueForge.Models
         [DataMember(Name = "theme")]
         public string Theme { get; set; }
 
+        [DataMember(Name = "hideGhosts", EmitDefaultValue = false)]
+        public bool? HideGhosts { get; set; }
+
         [DataMember(Name = "devices")]
         public Dictionary<string, SavedDeviceRecord> Devices { get; set; }
 
@@ -48,6 +51,7 @@ namespace BlueForge.Models
         {
             Language = "vi";
             Theme = "auto";
+            HideGhosts = true;
             Devices = new Dictionary<string, SavedDeviceRecord>(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -57,6 +61,8 @@ namespace BlueForge.Models
                 Language = "vi";
             if (string.IsNullOrWhiteSpace(Theme))
                 Theme = "auto";
+            if (!HideGhosts.HasValue)
+                HideGhosts = true;
             if (Devices == null)
                 Devices = new Dictionary<string, SavedDeviceRecord>(StringComparer.OrdinalIgnoreCase);
             else if (!(Devices.Comparer == StringComparer.OrdinalIgnoreCase))
