@@ -2,6 +2,10 @@
 
 Công cụ portable gọn nhẹ cho **Windows 10/11** giúp đổi tên, phân loại, theo dõi pin và quản lý thiết bị **Bluetooth Classic (`BTHENUM`)** lẫn **Bluetooth LE (`BTHLE`)** trong **đúng 1 file `BlueForge.exe` duy nhất (< 200 KB)**.
 
+> **[Bấm vào đây để tải BlueForge.exe (bản mới nhất)](https://github.com/Erizz0611/BlueForge/releases/latest/download/BlueForge.exe)**
+>
+> Xem ghi chú phát hành và mã kiểm tra SHA-256 tại [Releases mới nhất](https://github.com/Erizz0611/BlueForge/releases/latest). Không cần cài đặt — chỉ cần tải về và mở chạy trực tiếp trên bất kỳ máy Windows 10/11 nào.
+
 ---
 
 ## Tính năng chính
