@@ -1,0 +1,149 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="AppTitle">BlueForge</sys:String>
+    <sys:String x:Key="SearchPlaceholder">Tìm theo tên, MAC, ghi chú...</sys:String>
+    <sys:String x:Key="BtnRefresh">Làm mới</sys:String>
+    <sys:String x:Key="BtnToggleTheme">Đổi giao diện Sáng / Tối</sys:String>
+
+    <!-- Sidebar sections -->
+    <sys:String x:Key="NavViews">Danh sách</sys:String>
+    <sys:String x:Key="NavAll">Tất cả thiết bị</sys:String>
+    <sys:String x:Key="NavConnected">Đang kết nối</sys:String>
+    <sys:String x:Key="NavRenamed">Đã đổi tên</sys:String>
+    <sys:String x:Key="NavGhost">Mục rác không tên</sys:String>
+
+    <sys:String x:Key="NavTools">Công cụ</sys:String>
+    <sys:String x:Key="ToolReapply">Áp lại tên đã lưu</sys:String>
+    <sys:String x:Key="ToolCleanGhost">Dọn mục rác MAC</sys:String>
+    <sys:String x:Key="ToolExportImport">Xuất / Nhập JSON</sys:String>
+
+    <sys:String x:Key="NavShortcuts">Lối tắt Windows</sys:String>
+    <sys:String x:Key="ShortcutBluetooth">Cài đặt Bluetooth</sys:String>
+    <sys:String x:Key="ShortcutSound">Cài đặt Âm thanh</sys:String>
+    <sys:String x:Key="ShortcutDevicesPrinters">Devices and Printers</sys:String>
+
+    <!-- Header & Table -->
+    <sys:String x:Key="PageTitleAll">Thiết bị Bluetooth</sys:String>
+    <sys:String x:Key="PageTitleConnected">Đang kết nối</sys:String>
+    <sys:String x:Key="PageTitleRenamed">Đã đổi tên</sys:String>
+    <sys:String x:Key="PageTitleGhost">Mục rác không tên</sys:String>
+    <sys:String x:Key="SummaryPattern">{0} thiết bị  ·  {1} đang kết nối  ·  {2} không tên</sys:String>
+    <sys:String x:Key="BtnRestoreAll">Khôi phục tất cả</sys:String>
+
+    <sys:String x:Key="ColDevice">Thiết bị</sys:String>
+    <sys:String x:Key="ColType">Loại</sys:String>
+    <sys:String x:Key="ColMac">Địa chỉ MAC</sys:String>
+    <sys:String x:Key="ColBattery">Pin</sys:String>
+    <sys:String x:Key="ColStatus">Trạng thái</sys:String>
+
+    <sys:String x:Key="UnnamedDevice">Mục không tên (Registry)</sys:String>
+    <sys:String x:Key="StatusConnected">Đã kết nối</sys:String>
+    <sys:String x:Key="StatusPaired">Đã ghép nối</sys:String>
+    <sys:String x:Key="StatusGhost">Rác</sys:String>
+    <sys:String x:Key="SubOriginalPattern">Gốc: {0}</sys:String>
+    <sys:String x:Key="SubGhostHint">Entry MAC còn sót trong Registry</sys:String>
+    <sys:String x:Key="EmptyListTitle">Không có thiết bị phù hợp</sys:String>
+    <sys:String x:Key="EmptyListHint">Thử đổi bộ lọc hoặc kiểm tra adapter Bluetooth của máy.</sys:String>
+    <sys:String x:Key="NoRadioNotice">Không phát hiện adapter Bluetooth đang bật trên máy này. Bạn vẫn có thể xem các mục đã lưu trong Registry.</sys:String>
+    <sys:String x:Key="BthStoppedNotice">Dịch vụ Bluetooth (bthserv) hiện đang tắt hoặc không khả dụng trên máy này.</sys:String>
+
+    <!-- Categories -->
+    <sys:String x:Key="CatAll">Tất cả phân loại</sys:String>
+    <sys:String x:Key="CatAuto">Tự động nhận diện</sys:String>
+    <sys:String x:Key="CatHeadphones">Tai nghe</sys:String>
+    <sys:String x:Key="CatMouse">Chuột</sys:String>
+    <sys:String x:Key="CatKeyboard">Bàn phím</sys:String>
+    <sys:String x:Key="CatSpeaker">Loa</sys:String>
+    <sys:String x:Key="CatGamepad">Tay cầm</sys:String>
+    <sys:String x:Key="CatPhone">Điện thoại</sys:String>
+    <sys:String x:Key="CatOther">Khác</sys:String>
+
+    <!-- Inspector -->
+    <sys:String x:Key="InspectorEmptyTitle">Chọn một thiết bị</sys:String>
+    <sys:String x:Key="InspectorEmptyHint">Nhấp vào bất kỳ thiết bị nào trong danh sách để đổi tên, thêm ghi chú, xem pin hoặc kết nối.</sys:String>
+    <sys:String x:Key="LabelMac">Địa chỉ MAC</sys:String>
+    <sys:String x:Key="LabelBattery">Pin</sys:String>
+    <sys:String x:Key="LabelProtocol">Kết nối</sys:String>
+    <sys:String x:Key="TooltipCopyMac">Sao chép MAC</sys:String>
+    <sys:String x:Key="BtnConnect">Kết nối</sys:String>
+    <sys:String x:Key="BtnDisconnect">Ngắt kết nối</sys:String>
+    <sys:String x:Key="BtnRemove">Gỡ ghép nối</sys:String>
+
+    <sys:String x:Key="LabelDisplayName">Tên hiển thị</sys:String>
+    <sys:String x:Key="LabelCategory">Phân loại</sys:String>
+    <sys:String x:Key="LabelNote">Ghi chú cá nhân</sys:String>
+    <sys:String x:Key="BtnSave">Lưu thay đổi</sys:String>
+    <sys:String x:Key="BtnRestoreOriginal">Khôi phục tên gốc</sys:String>
+    <sys:String x:Key="HintOriginalName">Tên gốc: {0}</sys:String>
+    <sys:String x:Key="HintNeedsReapply">Khác tên đã lưu ({0}). Có thể dùng "Áp lại tên đã lưu".</sys:String>
+    <sys:String x:Key="HintPendingRestart">Đang chờ khởi động lại Bluetooth để cập nhật lên Quick Settings.</sys:String>
+
+    <!-- Pending Apply Bar -->
+    <sys:String x:Key="PendingBarText">Đã sửa {0} thiết bị — khởi động lại Bluetooth để tên mới hiển thị trên Windows Quick Settings.</sys:String>
+    <sys:String x:Key="PendingBarConnectedWarn"> Lưu ý: có {0} thiết bị đang kết nối sẽ tạm ngắt vài giây.</sys:String>
+    <sys:String x:Key="BtnApplyRestart">Áp dụng thay đổi (Restart Bluetooth)</sys:String>
+    <sys:String x:Key="BtnApplying">Đang khởi động lại...</sys:String>
+
+    <!-- Update -->
+    <sys:String x:Key="UpdateUpToDate">Đã mới nhất</sys:String>
+    <sys:String x:Key="UpdateAvailableShort">Có bản v{0}</sys:String>
+    <sys:String x:Key="UpdateBannerText">Có bản cập nhật mới v{0} sẵn sàng tải về.</sys:String>
+    <sys:String x:Key="UpdateChecking">Đang kiểm tra...</sys:String>
+    <sys:String x:Key="BtnCheckUpdate">Kiểm tra</sys:String>
+    <sys:String x:Key="BtnChangelog">Xem thay đổi</sys:String>
+    <sys:String x:Key="BtnUpdateNow">Cập nhật</sys:String>
+    <sys:String x:Key="UpdateDownloading">Đang tải bản mới... {0}%</sys:String>
+    <sys:String x:Key="UpdateCheckFailed">Không kiểm tra được cập nhật.</sys:String>
+    <sys:String x:Key="UpdateError">Lỗi cập nhật: {0}</sys:String>
+
+    <!-- Dialogs -->
+    <sys:String x:Key="BtnCancel">Hủy</sys:String>
+    <sys:String x:Key="BtnConfirm">Xác nhận</sys:String>
+    <sys:String x:Key="BtnClose">Đóng</sys:String>
+
+    <sys:String x:Key="ConfirmRemoveTitle">Gỡ ghép nối thiết bị</sys:String>
+    <sys:String x:Key="ConfirmRemoveBody">Bạn có chắc muốn gỡ ghép nối và xóa thông tin Registry của thiết bị này? Bạn sẽ cần ghép nối lại nếu muốn dùng tiếp.</sys:String>
+
+    <sys:String x:Key="ConfirmCleanGhostTitle">Dọn các mục MAC rác không tên</sys:String>
+    <sys:String x:Key="ConfirmCleanGhostBody">Sẽ xóa vĩnh viễn {0} entry không tên còn sót trong BTHPORT\Parameters\Devices:</sys:String>
+
+    <sys:String x:Key="ConfirmRestoreAllTitle">Khôi phục toàn bộ tên gốc</sys:String>
+    <sys:String x:Key="ConfirmRestoreAllBody">Khôi phục {0} thiết bị đã đổi về tên gốc đã sao lưu? Sau đó bấm "Áp dụng thay đổi" để cập nhật lên Windows.</sys:String>
+
+    <sys:String x:Key="ExportImportTitle">Xuất / Nhập cấu hình JSON</sys:String>
+    <sys:String x:Key="ExportImportDesc">Lưu tên tùy chỉnh, ghi chú và phân loại theo địa chỉ MAC để mang sang máy Windows khác. Khi nhập, BlueForge chỉ ghi Registry cho những MAC có mặt trên máy này.</sys:String>
+    <sys:String x:Key="BtnExportJson">Xuất file JSON...</sys:String>
+    <sys:String x:Key="BtnImportJson">Nhập file JSON...</sys:String>
+    <sys:String x:Key="ImportSummary">Đã nhập {0} mục · khớp {1} thiết bị trên máy này · đổi tên {2} · lưu chờ {3}.</sys:String>
+
+    <sys:String x:Key="ChangelogTitle">Bản cập nhật BlueForge v{0}</sys:String>
+    <sys:String x:Key="ChangelogPublished">Ngày phát hành: {0}</sys:String>
+    <sys:String x:Key="ChangelogHash">SHA-256: {0}</sys:String>
+
+    <!-- Status Messages -->
+    <sys:String x:Key="MsgSavedPending">Đã lưu. Bấm "Áp dụng thay đổi" ở thanh dưới để cập nhật lên Windows.</sys:String>
+    <sys:String x:Key="MsgSavedNoteOnly">Đã lưu ghi chú và phân loại vào cấu hình cá nhân.</sys:String>
+    <sys:String x:Key="MsgSaveFailed">Không thể ghi thay đổi: {0}</sys:String>
+    <sys:String x:Key="MsgRestored">Đã khôi phục tên gốc. Bấm "Áp dụng thay đổi" để hoàn tất.</sys:String>
+    <sys:String x:Key="MsgReapplied">Đã áp lại {0} tên đã lưu. Bấm "Áp dụng thay đổi" để cập nhật.</sys:String>
+    <sys:String x:Key="MsgNothingToReapply">Tất cả tên đã lưu đang khớp với Registry.</sys:String>
+    <sys:String x:Key="MsgCleanedGhost">Đã dọn sạch {0} mục MAC rác.</sys:String>
+    <sys:String x:Key="MsgNoGhost">Không có mục rác không tên nào cần dọn.</sys:String>
+    <sys:String x:Key="MsgRestartSuccess">Đã khởi động lại dịch vụ Bluetooth và làm mới danh sách thiết bị.</sys:String>
+    <sys:String x:Key="MsgRestartFailed">Không khởi động lại được dịch vụ Bluetooth: {0}</sys:String>
+    <sys:String x:Key="MsgBthServiceMissing">Không tìm thấy dịch vụ bthserv trên máy này.</sys:String>
+    <sys:String x:Key="MsgBthServiceDisabled">Dịch vụ bthserv đang bị vô hiệu hóa (Disabled).</sys:String>
+    <sys:String x:Key="MsgConnectSent">Đã gửi lệnh kết nối Bluetooth Classic.</sys:String>
+    <sys:String x:Key="MsgDisconnectSent">Đã gửi lệnh ngắt kết nối.</sys:String>
+    <sys:String x:Key="MsgConnectFailed">Không thể chủ động kết nối thiết bị này. Hãy bật thiết bị hoặc kết nối từ Windows Settings.</sys:String>
+    <sys:String x:Key="MsgDisconnectFailed">Không thể ngắt kết nối trực tiếp thiết bị này.</sys:String>
+    <sys:String x:Key="MsgBleConnectNotice">Thiết bị BLE đang ở chế độ ngủ không thể đánh thức từ xa trên Windows. Hãy bấm/nhấn nút trên thiết bị để tự kết nối lại.</sys:String>
+    <sys:String x:Key="MsgBleDisconnectNotice">Thiết bị BLE tự quản lý liên kết nguồn thấp. Nếu muốn ngắt ngay, hãy tắt nguồn thiết bị hoặc dùng Windows Bluetooth Settings.</sys:String>
+    <sys:String x:Key="MsgRemoveSuccess">Đã gỡ ghép nối thiết bị.</sys:String>
+    <sys:String x:Key="MsgRemoveFailed">Không gỡ được thiết bị: {0}</sys:String>
+    <sys:String x:Key="MsgOperationFailed">Thao tác không thành công.</sys:String>
+    <sys:String x:Key="MsgExported">Đã xuất cấu hình JSON thành công.</sys:String>
+    <sys:String x:Key="MsgEmptyNameError">Vui lòng nhập tên hiển thị trước khi lưu.</sys:String>
+</ResourceDictionary>

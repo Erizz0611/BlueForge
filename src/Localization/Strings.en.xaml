@@ -1,0 +1,149 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <sys:String x:Key="AppTitle">BlueForge</sys:String>
+    <sys:String x:Key="SearchPlaceholder">Search by name, MAC, note...</sys:String>
+    <sys:String x:Key="BtnRefresh">Refresh</sys:String>
+    <sys:String x:Key="BtnToggleTheme">Switch Light / Dark theme</sys:String>
+
+    <!-- Sidebar sections -->
+    <sys:String x:Key="NavViews">Views</sys:String>
+    <sys:String x:Key="NavAll">All devices</sys:String>
+    <sys:String x:Key="NavConnected">Connected</sys:String>
+    <sys:String x:Key="NavRenamed">Renamed</sys:String>
+    <sys:String x:Key="NavGhost">Ghost / No-name</sys:String>
+
+    <sys:String x:Key="NavTools">Tools</sys:String>
+    <sys:String x:Key="ToolReapply">Re-apply saved names</sys:String>
+    <sys:String x:Key="ToolCleanGhost">Clean ghost MACs</sys:String>
+    <sys:String x:Key="ToolExportImport">Export / Import JSON</sys:String>
+
+    <sys:String x:Key="NavShortcuts">Windows shortcuts</sys:String>
+    <sys:String x:Key="ShortcutBluetooth">Bluetooth Settings</sys:String>
+    <sys:String x:Key="ShortcutSound">Sound Settings</sys:String>
+    <sys:String x:Key="ShortcutDevicesPrinters">Devices and Printers</sys:String>
+
+    <!-- Header & Table -->
+    <sys:String x:Key="PageTitleAll">Bluetooth devices</sys:String>
+    <sys:String x:Key="PageTitleConnected">Connected</sys:String>
+    <sys:String x:Key="PageTitleRenamed">Renamed</sys:String>
+    <sys:String x:Key="PageTitleGhost">Ghost / No-name</sys:String>
+    <sys:String x:Key="SummaryPattern">{0} devices  ·  {1} connected  ·  {2} unnamed</sys:String>
+    <sys:String x:Key="BtnRestoreAll">Restore all</sys:String>
+
+    <sys:String x:Key="ColDevice">Device</sys:String>
+    <sys:String x:Key="ColType">Type</sys:String>
+    <sys:String x:Key="ColMac">MAC address</sys:String>
+    <sys:String x:Key="ColBattery">Battery</sys:String>
+    <sys:String x:Key="ColStatus">Status</sys:String>
+
+    <sys:String x:Key="UnnamedDevice">Unnamed entry (Registry)</sys:String>
+    <sys:String x:Key="StatusConnected">Connected</sys:String>
+    <sys:String x:Key="StatusPaired">Paired</sys:String>
+    <sys:String x:Key="StatusGhost">Ghost</sys:String>
+    <sys:String x:Key="SubOriginalPattern">Original: {0}</sys:String>
+    <sys:String x:Key="SubGhostHint">Leftover MAC entry in Registry</sys:String>
+    <sys:String x:Key="EmptyListTitle">No matching devices</sys:String>
+    <sys:String x:Key="EmptyListHint">Try changing the filter or check your Bluetooth adapter.</sys:String>
+    <sys:String x:Key="NoRadioNotice">No active Bluetooth adapter detected on this PC. Saved Registry entries are still shown.</sys:String>
+    <sys:String x:Key="BthStoppedNotice">The Bluetooth Support Service (bthserv) is stopped or unavailable on this PC.</sys:String>
+
+    <!-- Categories -->
+    <sys:String x:Key="CatAll">All categories</sys:String>
+    <sys:String x:Key="CatAuto">Auto-detect</sys:String>
+    <sys:String x:Key="CatHeadphones">Headphones</sys:String>
+    <sys:String x:Key="CatMouse">Mouse</sys:String>
+    <sys:String x:Key="CatKeyboard">Keyboard</sys:String>
+    <sys:String x:Key="CatSpeaker">Speaker</sys:String>
+    <sys:String x:Key="CatGamepad">Gamepad</sys:String>
+    <sys:String x:Key="CatPhone">Phone</sys:String>
+    <sys:String x:Key="CatOther">Other</sys:String>
+
+    <!-- Inspector -->
+    <sys:String x:Key="InspectorEmptyTitle">Select a device</sys:String>
+    <sys:String x:Key="InspectorEmptyHint">Choose any device from the list to rename it, add a note, view battery, or manage connection.</sys:String>
+    <sys:String x:Key="LabelMac">MAC address</sys:String>
+    <sys:String x:Key="LabelBattery">Battery</sys:String>
+    <sys:String x:Key="LabelProtocol">Protocol</sys:String>
+    <sys:String x:Key="TooltipCopyMac">Copy MAC</sys:String>
+    <sys:String x:Key="BtnConnect">Connect</sys:String>
+    <sys:String x:Key="BtnDisconnect">Disconnect</sys:String>
+    <sys:String x:Key="BtnRemove">Unpair</sys:String>
+
+    <sys:String x:Key="LabelDisplayName">Display name</sys:String>
+    <sys:String x:Key="LabelCategory">Category</sys:String>
+    <sys:String x:Key="LabelNote">Personal note</sys:String>
+    <sys:String x:Key="BtnSave">Save changes</sys:String>
+    <sys:String x:Key="BtnRestoreOriginal">Restore original</sys:String>
+    <sys:String x:Key="HintOriginalName">Original: {0}</sys:String>
+    <sys:String x:Key="HintNeedsReapply">Differs from saved name ({0}). Use "Re-apply saved names".</sys:String>
+    <sys:String x:Key="HintPendingRestart">Waiting for Bluetooth restart to update Windows Quick Settings.</sys:String>
+
+    <!-- Pending Apply Bar -->
+    <sys:String x:Key="PendingBarText">{0} device(s) modified — restart Bluetooth to apply changes in Windows Quick Settings.</sys:String>
+    <sys:String x:Key="PendingBarConnectedWarn"> Note: {0} connected device(s) will briefly reconnect.</sys:String>
+    <sys:String x:Key="BtnApplyRestart">Apply changes (Restart Bluetooth)</sys:String>
+    <sys:String x:Key="BtnApplying">Restarting...</sys:String>
+
+    <!-- Update -->
+    <sys:String x:Key="UpdateUpToDate">Up to date</sys:String>
+    <sys:String x:Key="UpdateAvailableShort">v{0} available</sys:String>
+    <sys:String x:Key="UpdateBannerText">A new update v{0} is ready to install.</sys:String>
+    <sys:String x:Key="UpdateChecking">Checking...</sys:String>
+    <sys:String x:Key="BtnCheckUpdate">Check</sys:String>
+    <sys:String x:Key="BtnChangelog">Changelog</sys:String>
+    <sys:String x:Key="BtnUpdateNow">Update</sys:String>
+    <sys:String x:Key="UpdateDownloading">Downloading update... {0}%</sys:String>
+    <sys:String x:Key="UpdateCheckFailed">Could not check for updates.</sys:String>
+    <sys:String x:Key="UpdateError">Update failed: {0}</sys:String>
+
+    <!-- Dialogs -->
+    <sys:String x:Key="BtnCancel">Cancel</sys:String>
+    <sys:String x:Key="BtnConfirm">Confirm</sys:String>
+    <sys:String x:Key="BtnClose">Close</sys:String>
+
+    <sys:String x:Key="ConfirmRemoveTitle">Unpair device</sys:String>
+    <sys:String x:Key="ConfirmRemoveBody">Remove pairing and delete the Registry entry for this device? You will need to pair it again to use it.</sys:String>
+
+    <sys:String x:Key="ConfirmCleanGhostTitle">Clean unnamed ghost MAC entries</sys:String>
+    <sys:String x:Key="ConfirmCleanGhostBody">Permanently delete {0} unnamed entry/entries remaining in BTHPORT\Parameters\Devices:</sys:String>
+
+    <sys:String x:Key="ConfirmRestoreAllTitle">Restore all original names</sys:String>
+    <sys:String x:Key="ConfirmRestoreAllBody">Restore {0} renamed device(s) to their backed-up original names? Click "Apply changes" afterward to update Windows.</sys:String>
+
+    <sys:String x:Key="ExportImportTitle">Export / Import JSON backup</sys:String>
+    <sys:String x:Key="ExportImportDesc">Back up custom names, notes, and categories by MAC address for another Windows PC. On import, only MACs present on this PC are written to Registry.</sys:String>
+    <sys:String x:Key="BtnExportJson">Export JSON...</sys:String>
+    <sys:String x:Key="BtnImportJson">Import JSON...</sys:String>
+    <sys:String x:Key="ImportSummary">Imported {0} record(s) · {1} matched this PC · {2} renamed · {3} saved for later.</sys:String>
+
+    <sys:String x:Key="ChangelogTitle">BlueForge v{0} update</sys:String>
+    <sys:String x:Key="ChangelogPublished">Published: {0}</sys:String>
+    <sys:String x:Key="ChangelogHash">SHA-256: {0}</sys:String>
+
+    <!-- Status Messages -->
+    <sys:String x:Key="MsgSavedPending">Saved. Click "Apply changes" below to update Windows Quick Settings.</sys:String>
+    <sys:String x:Key="MsgSavedNoteOnly">Note and category saved to your configuration.</sys:String>
+    <sys:String x:Key="MsgSaveFailed">Could not save changes: {0}</sys:String>
+    <sys:String x:Key="MsgRestored">Original name restored. Click "Apply changes" to finish.</sys:String>
+    <sys:String x:Key="MsgReapplied">Re-applied {0} saved name(s). Click "Apply changes" to finish.</sys:String>
+    <sys:String x:Key="MsgNothingToReapply">All saved names already match the Registry.</sys:String>
+    <sys:String x:Key="MsgCleanedGhost">Removed {0} ghost MAC entry/entries.</sys:String>
+    <sys:String x:Key="MsgNoGhost">No unnamed ghost entries to clean.</sys:String>
+    <sys:String x:Key="MsgRestartSuccess">Bluetooth service restarted and device list refreshed.</sys:String>
+    <sys:String x:Key="MsgRestartFailed">Failed to restart Bluetooth service: {0}</sys:String>
+    <sys:String x:Key="MsgBthServiceMissing">Service bthserv was not found on this PC.</sys:String>
+    <sys:String x:Key="MsgBthServiceDisabled">Service bthserv is disabled on this PC.</sys:String>
+    <sys:String x:Key="MsgConnectSent">Classic Bluetooth connect request sent.</sys:String>
+    <sys:String x:Key="MsgDisconnectSent">Disconnect request sent.</sys:String>
+    <sys:String x:Key="MsgConnectFailed">Could not actively connect this device. Turn it on or connect via Windows Settings.</sys:String>
+    <sys:String x:Key="MsgDisconnectFailed">Could not disconnect this device directly.</sys:String>
+    <sys:String x:Key="MsgBleConnectNotice">Sleeping BLE devices cannot be woken remotely on Windows. Press a button or move the device to reconnect.</sys:String>
+    <sys:String x:Key="MsgBleDisconnectNotice">BLE peripherals manage their own low-energy link. Power off the device or use Windows Bluetooth Settings to disconnect.</sys:String>
+    <sys:String x:Key="MsgRemoveSuccess">Device unpaired successfully.</sys:String>
+    <sys:String x:Key="MsgRemoveFailed">Could not remove device: {0}</sys:String>
+    <sys:String x:Key="MsgOperationFailed">Operation failed.</sys:String>
+    <sys:String x:Key="MsgExported">JSON backup exported successfully.</sys:String>
+    <sys:String x:Key="MsgEmptyNameError">Please enter a display name before saving.</sys:String>
+</ResourceDictionary>

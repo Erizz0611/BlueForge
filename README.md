@@ -1,0 +1,69 @@
+# BlueForge
+
+Công cụ portable gọn nhẹ cho **Windows 10/11** giúp đổi tên, phân loại, theo dõi pin và quản lý thiết bị **Bluetooth Classic (`BTHENUM`)** lẫn **Bluetooth LE (`BTHLE`)** trong **đúng 1 file `BlueForge.exe` duy nhất (< 200 KB)**.
+
+---
+
+## Tính năng chính
+
+- **Quét hợp nhất đa cấu hình phần cứng:** Kết hợp Registry 64-bit (`BTHPORT\Parameters\Devices`), Win32 `BluetoothAPIs.dll` (trên mọi adapter radio) và PnP (`SetupAPI.dll` / `CfgMgr32.dll`). Không phụ thuộc hãng adapter (Intel, Realtek, Qualcomm, MediaTek, USB dongle).
+- **Vòng tròn hiển thị pin (`BatteryRing`):** Đọc `DEVPKEY_Bluetooth_Battery` theo cả MAC lẫn `DEVPKEY_Device_ContainerId`, hiển thị xanh lá (`≥ 50%`), vàng (`21–49%`), đỏ (`≤ 20%`) hoặc `—` nếu thiết bị không báo pin.
+- **Đổi tên & Áp dụng hàng loạt (Batch Apply):** Ghi chuẩn UTF-8 null-terminated vào Registry `Name` và cập nhật `FriendlyName` PnP tương ứng. Tự động sao lưu tên gốc ngay lần đổi đầu tiên. Không tự ngắt Bluetooth sau từng lần lưu — gom lại để bạn bấm **1 nút** khởi động lại dịch vụ `bthserv` (tự đọc động các dịch vụ phụ thuộc trên từng máy).
+- **Khôi phục & Bảo vệ tên BLE:** Khôi phục tên gốc từng thiết bị hoặc toàn bộ chỉ với 1 click; **Áp lại tên đã lưu** khi chuột/thiết bị BLE tự reset tên sau khi kết nối lại.
+- **Quản lý nâng cao:** Kết nối / Ngắt kết nối (thông báo rõ ràng với thiết bị BLE đang ngủ), Gỡ ghép nối (có hộp thoại xác nhận liệt kê MAC), Dọn entry MAC rác không tên, **Xuất / Nhập JSON** theo MAC (khi nhập sang máy khác chỉ ghi Registry cho những MAC thực sự có mặt), và lối tắt nhanh sang Bluetooth Settings, Sound Settings, Devices and Printers.
+- **Song ngữ & Theme chuyển nóng:** Chuyển tức thì **Tiếng Việt / English** và **Sáng / Tối** (mặc định theo theme Windows ở lần mở đầu).
+- **Tự động cập nhật an toàn (Auto-Update):** Kiểm tra qua file tĩnh `latest.json` trên GitHub Releases (TLS 1.2, không dính rate-limit API), tải `.new`, đối chiếu **SHA-256**, tự đổi tên file đang chạy sang `.old` → khởi chạy bản mới (không dùng script `.bat`/PowerShell tạm) và tự dọn `.old` khi mở lại.
+- **Sạch sẽ & Không chạy ngầm:** Đóng cửa sổ là thoát hoàn toàn (0 MB RAM nền, không System Tray). Mọi cấu hình/sao lưu lưu tại `%AppData%\BlueForge\config.json` để thư mục đặt `BlueForge.exe` luôn chỉ có đúng 1 file.
+
+---
+
+## Cách dùng
+
+1. Tải `BlueForge.exe` từ mục **Releases**.
+2. Chạy trực tiếp (ứng dụng sẽ xin quyền **Administrator** 1 lần qua UAC để có quyền sửa Registry Bluetooth).
+3. Nhấn **Làm mới** nếu vừa ghép nối thiết bị mới.
+
+---
+
+## Build từ mã nguồn (không cần cài Visual Studio hay .NET SDK)
+
+BlueForge biên dịch trực tiếp bằng `csc.exe` (.NET Framework 4.8) có sẵn trên Windows 10/11:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+Kết quả xuất ra tại `dist/`:
+- `dist/BlueForge.exe` — file portable duy nhất (tích hợp UAC manifest `requireAdministrator`, PerMonitorV2 DPI và icon `BlueForge.ico`).
+- `dist/latest.json` — manifest phiên bản kèm mã băm `SHA-256` phục vụ tự cập nhật.
+
+Phát hành bản mới qua GitHub Actions: chỉ cần đẩy tag dạng `v*` (ví dụ `v1.0.1`), workflow `.github/workflows/release.yml` sẽ tự build, kiểm tra kích thước `< 300 KB`, sinh `latest.json` và đăng lên **GitHub Releases**.
+
+---
+
+## Cấu trúc thư mục
+
+```text
+├── .github/workflows/release.yml   # CI tự build & publish GitHub Releases khi push tag v*
+├── assets/BlueForge.ico            # Icon ứng dụng đa kích cỡ (16/32/48/256px)
+├── scripts/generate-icon.ps1       # Script sinh icon vector
+├── src/
+│   ├── Models/                     # AppConfig, BluetoothDeviceInfo, DeviceCategory, UpdateManifest
+│   ├── Services/                   # NativeBluetooth, BluetoothService, ConfigService, ThemeService, LocalizationService, UpdateService
+│   ├── Themes/                     # LightTheme.xaml, DarkTheme.xaml, Styles.xaml
+│   ├── Localization/               # Strings.vi.xaml, Strings.en.xaml
+│   ├── Views/                      # Icons, DeviceInspectorView, DialogWindows, MainWindow
+│   ├── App.cs
+│   └── AssemblyInfo.cs
+├── app.manifest                    # UAC requireAdministrator + PerMonitorV2 DPI
+├── build.ps1                       # Build local -> dist/BlueForge.exe + latest.json
+├── VERSION                         # Phiên bản hiện tại
+└── .gitignore
+```
+
+---
+
+## Lưu ý an toàn
+
+- Khi đổi tên, hãy kiểm tra kỹ trước khi bấm **Dọn mục rác MAC** hoặc **Gỡ ghép nối** (app luôn hiện danh sách địa chỉ MAC để bạn xác nhận trước khi xóa).
+- Việc bấm **Áp dụng thay đổi (Restart Bluetooth)** sẽ tạm ngắt các thiết bị Bluetooth đang kết nối trong vài giây để Windows 11 Quick Settings cập nhật tên mới.

@@ -1,0 +1,631 @@
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using BlueForge.Models;
+using BlueForge.Services;
+
+namespace BlueForge.Views
+{
+    public sealed class DeviceInspectorView : Border
+    {
+        private readonly Grid _emptyPanel;
+        private readonly ScrollViewer _detailScroll;
+        private readonly Border _iconHolder;
+        private readonly TextBlock _titleText;
+        private readonly Border _protocolChip;
+        private readonly TextBlock _protocolText;
+        private readonly Border _statusPill;
+        private readonly TextBlock _statusText;
+        private readonly TextBlock _macValue;
+        private readonly Button _copyMacBtn;
+        private readonly Grid _batteryRow;
+        private readonly Border _batteryHolder;
+        private readonly TextBlock _protocolValue;
+
+        private readonly Button _connectBtn;
+        private readonly TextBlock _connectBtnText;
+        private readonly Button _removeBtn;
+
+        private readonly TextBox _nameBox;
+        private readonly TextBlock _originalHint;
+        private readonly TextBlock _reapplyHint;
+        private readonly TextBlock _pendingHint;
+        private readonly ComboBox _categoryBox;
+        private readonly TextBox _noteBox;
+        private readonly Button _saveBtn;
+        private readonly Button _restoreBtn;
+
+        private readonly Border _feedbackBox;
+        private readonly TextBlock _feedbackText;
+
+        private readonly TextBlock _emptyTitle;
+        private readonly TextBlock _emptyHint;
+        private readonly TextBlock _lblMac;
+        private readonly TextBlock _lblBattery;
+        private readonly TextBlock _lblProtocol;
+        private readonly TextBlock _lblDisplayName;
+        private readonly TextBlock _lblCategory;
+        private readonly TextBlock _lblNote;
+
+        private BluetoothDeviceInfo _device;
+        private readonly DispatcherTimer _copyTimer;
+        private bool _suppressBinding;
+
+        public event Action<BluetoothDeviceInfo, string, DeviceCategory, string> SaveRequested;
+        public event Action<BluetoothDeviceInfo> RestoreRequested;
+        public event Action<BluetoothDeviceInfo, bool> ToggleConnectRequested;
+        public event Action<BluetoothDeviceInfo> RemoveRequested;
+
+        public DeviceInspectorView()
+        {
+            Width = 328;
+            BorderThickness = new Thickness(1, 0, 0, 0);
+            SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            SetResourceReference(Border.BackgroundProperty, "RaisedBrush");
+
+            _copyTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1400) };
+            _copyTimer.Tick += (s, e) =>
+            {
+                _copyTimer.Stop();
+                _copyMacBtn.Content = Icons.Create(Icons.Copy, 13, "TextSecondaryBrush");
+            };
+
+            var root = new Grid();
+
+            // Empty state
+            _emptyPanel = new Grid { Margin = new Thickness(28) };
+            var emptyStack = new StackPanel
+            {
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var emptyIcon = Icons.Create(Icons.Bluetooth, 26, "TextMutedBrush", 1.3);
+            emptyIcon.Margin = new Thickness(0, 0, 0, 12);
+            _emptyTitle = new TextBlock
+            {
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            _emptyTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            _emptyHint = new TextBlock
+            {
+                FontSize = 12.5,
+                TextWrapping = TextWrapping.Wrap,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                LineHeight = 18
+            };
+            _emptyHint.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            emptyStack.Children.Add(emptyIcon);
+            emptyStack.Children.Add(_emptyTitle);
+            emptyStack.Children.Add(_emptyHint);
+            _emptyPanel.Children.Add(emptyStack);
+
+            // Detail scroll view
+            _detailScroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Visibility = Visibility.Collapsed
+            };
+
+            var content = new StackPanel { Margin = new Thickness(20, 18, 20, 20) };
+
+            // Header
+            var headerRow = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+            headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            _iconHolder = new Border
+            {
+                Width = 24,
+                Height = 24,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 1, 10, 0)
+            };
+            Grid.SetColumn(_iconHolder, 0);
+
+            var titleStack = new StackPanel();
+            Grid.SetColumn(titleStack, 1);
+
+            _titleText = new TextBlock
+            {
+                FontSize = 15.5,
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            _titleText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+
+            var badgeRow = new WrapPanel { Orientation = Orientation.Horizontal };
+            _statusPill = new Border
+            {
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(7, 2, 7, 2),
+                Margin = new Thickness(0, 0, 6, 0)
+            };
+            _statusText = new TextBlock { FontSize = 11.5, FontWeight = FontWeights.Medium };
+            _statusPill.Child = _statusText;
+
+            _protocolChip = new Border
+            {
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(7, 2, 7, 2)
+            };
+            _protocolChip.SetResourceReference(Border.BackgroundProperty, "NeutralPillBgBrush");
+            _protocolText = new TextBlock { FontSize = 11.5, FontWeight = FontWeights.Medium };
+            _protocolText.SetResourceReference(TextBlock.ForegroundProperty, "NeutralPillFgBrush");
+            _protocolChip.Child = _protocolText;
+
+            badgeRow.Children.Add(_statusPill);
+            badgeRow.Children.Add(_protocolChip);
+            titleStack.Children.Add(_titleText);
+            titleStack.Children.Add(badgeRow);
+
+            headerRow.Children.Add(_iconHolder);
+            headerRow.Children.Add(titleStack);
+            content.Children.Add(headerRow);
+
+            // Metadata key-value well
+            var metaCard = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 8, 12, 8),
+                Margin = new Thickness(0, 0, 0, 12)
+            };
+            metaCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            metaCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+
+            var metaStack = new StackPanel();
+
+            // MAC row
+            var macRow = new Grid { Height = 26 };
+            macRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            macRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            macRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _lblMac = CreateMetaLabel();
+            _macValue = new TextBlock
+            {
+                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                FontSize = 11.5,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 4, 0)
+            };
+            _macValue.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            Grid.SetColumn(_macValue, 1);
+
+            _copyMacBtn = new Button
+            {
+                Width = 24,
+                Height = 24,
+                Padding = new Thickness(0),
+                Content = Icons.Create(Icons.Copy, 13, "TextSecondaryBrush")
+            };
+            _copyMacBtn.SetResourceReference(FrameworkElement.StyleProperty, "GhostButtonStyle");
+            _copyMacBtn.Click += OnCopyMacClick;
+            Grid.SetColumn(_copyMacBtn, 2);
+
+            macRow.Children.Add(_lblMac);
+            macRow.Children.Add(_macValue);
+            macRow.Children.Add(_copyMacBtn);
+
+            // Battery row (circular ring gauge when battery data is available)
+            _batteryRow = new Grid { Height = 26, Margin = new Thickness(0, 2, 0, 2) };
+            _batteryRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _batteryRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _lblBattery = CreateMetaLabel();
+            _batteryHolder = new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetColumn(_batteryHolder, 1);
+            _batteryRow.Children.Add(_lblBattery);
+            _batteryRow.Children.Add(_batteryHolder);
+
+            // Protocol row
+            var protoRow = new Grid { Height = 24 };
+            protoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            protoRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _lblProtocol = CreateMetaLabel();
+            _protocolValue = new TextBlock
+            {
+                FontSize = 12,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            _protocolValue.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            Grid.SetColumn(_protocolValue, 1);
+            protoRow.Children.Add(_lblProtocol);
+            protoRow.Children.Add(_protocolValue);
+
+            metaStack.Children.Add(macRow);
+            metaStack.Children.Add(_batteryRow);
+            metaStack.Children.Add(protoRow);
+            metaCard.Child = metaStack;
+            content.Children.Add(metaCard);
+
+            // Quick actions: Connect/Disconnect + Remove
+            var actionRow = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
+            actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            _connectBtn = new Button();
+            _connectBtn.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+            var connContent = new StackPanel { Orientation = Orientation.Horizontal };
+            connContent.Children.Add(Icons.Create(Icons.Plug, 13, "TextPrimaryBrush"));
+            _connectBtnText = new TextBlock { Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            connContent.Children.Add(_connectBtnText);
+            _connectBtn.Content = connContent;
+            _connectBtn.Click += (s, e) =>
+            {
+                if (_device != null && ToggleConnectRequested != null)
+                    ToggleConnectRequested(_device, _device.Status != DeviceConnectionStatus.Connected);
+            };
+            Grid.SetColumn(_connectBtn, 0);
+
+            _removeBtn = new Button();
+            _removeBtn.SetResourceReference(FrameworkElement.StyleProperty, "DangerButtonStyle");
+            _removeBtn.Click += (s, e) =>
+            {
+                if (_device != null && RemoveRequested != null)
+                    RemoveRequested(_device);
+            };
+            Grid.SetColumn(_removeBtn, 2);
+
+            actionRow.Children.Add(_connectBtn);
+            actionRow.Children.Add(_removeBtn);
+            content.Children.Add(actionRow);
+
+            // Hairline divider
+            var divider = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 16) };
+            divider.SetResourceReference(Border.BackgroundProperty, "RuleBrush");
+            content.Children.Add(divider);
+
+            // Display name field
+            _lblDisplayName = CreateFormLabel();
+            _nameBox = new TextBox { Margin = new Thickness(0, 6, 0, 4) };
+            _nameBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatTextBoxStyle");
+            content.Children.Add(_lblDisplayName);
+            content.Children.Add(_nameBox);
+
+            _originalHint = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2), Visibility = Visibility.Collapsed };
+            _originalHint.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            content.Children.Add(_originalHint);
+
+            _reapplyHint = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2), Visibility = Visibility.Collapsed };
+            _reapplyHint.SetResourceReference(TextBlock.ForegroundProperty, "WarningFgBrush");
+            content.Children.Add(_reapplyHint);
+
+            _pendingHint = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2), Visibility = Visibility.Collapsed };
+            _pendingHint.SetResourceReference(TextBlock.ForegroundProperty, "WarningFgBrush");
+            content.Children.Add(_pendingHint);
+
+            // Category dropdown
+            _lblCategory = CreateFormLabel();
+            _lblCategory.Margin = new Thickness(0, 12, 0, 0);
+            _categoryBox = new ComboBox { Margin = new Thickness(0, 6, 0, 0) };
+            _categoryBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatComboBoxStyle");
+            content.Children.Add(_lblCategory);
+            content.Children.Add(_categoryBox);
+
+            // Note box
+            _lblNote = CreateFormLabel();
+            _lblNote.Margin = new Thickness(0, 12, 0, 0);
+            _noteBox = new TextBox
+            {
+                Height = 64,
+                Padding = new Thickness(10, 8, 10, 8),
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalContentAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 6, 0, 14)
+            };
+            _noteBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatTextBoxStyle");
+            content.Children.Add(_lblNote);
+            content.Children.Add(_noteBox);
+
+            // Save & Restore buttons
+            var formButtons = new StackPanel { Orientation = Orientation.Vertical };
+            _saveBtn = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 8) };
+            _saveBtn.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButtonStyle");
+            _saveBtn.Click += OnSaveClick;
+
+            _restoreBtn = new Button { HorizontalAlignment = HorizontalAlignment.Stretch };
+            _restoreBtn.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+            _restoreBtn.Click += (s, e) =>
+            {
+                if (_device != null && RestoreRequested != null)
+                    RestoreRequested(_device);
+            };
+            formButtons.Children.Add(_saveBtn);
+            formButtons.Children.Add(_restoreBtn);
+            content.Children.Add(formButtons);
+
+            // Inline feedback banner
+            _feedbackBox = new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 8, 10, 8),
+                Margin = new Thickness(0, 12, 0, 0),
+                Visibility = Visibility.Collapsed
+            };
+            _feedbackText = new TextBlock
+            {
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 17
+            };
+            _feedbackBox.Child = _feedbackText;
+            content.Children.Add(_feedbackBox);
+
+            _detailScroll.Content = content;
+            root.Children.Add(_emptyPanel);
+            root.Children.Add(_detailScroll);
+            Child = root;
+
+            RefreshLocalizedTexts();
+        }
+
+        public void SetDevice(BluetoothDeviceInfo device, bool clearFeedback = true)
+        {
+            _device = device;
+            if (clearFeedback)
+                ClearFeedback();
+
+            if (device == null)
+            {
+                _emptyPanel.Visibility = Visibility.Visible;
+                _detailScroll.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            _emptyPanel.Visibility = Visibility.Collapsed;
+            _detailScroll.Visibility = Visibility.Visible;
+
+            _suppressBinding = true;
+            try
+            {
+                string displayName = string.IsNullOrEmpty(device.CurrentName)
+                    ? LocalizationService.Get("UnnamedDevice")
+                    : device.CurrentName;
+
+                _titleText.Text = displayName;
+                _iconHolder.Child = Icons.CreateForCategory(device.EffectiveCategory, 20, "TextPrimaryBrush");
+
+                _protocolText.Text = device.Protocol;
+                _protocolValue.Text = device.Protocol == "BLE" ? "Bluetooth LE" : "Bluetooth Classic";
+                _macValue.Text = device.FormattedMac;
+
+                _batteryRow.Height = device.BatteryPercent.HasValue ? 36 : 24;
+                _batteryHolder.Child = Icons.CreateBatteryRing(device.BatteryPercent, 32, HorizontalAlignment.Right);
+
+                ApplyStatusPill(device.Status);
+
+                bool isConnected = device.Status == DeviceConnectionStatus.Connected;
+                _connectBtnText.Text = LocalizationService.Get(isConnected ? "BtnDisconnect" : "BtnConnect");
+                _connectBtn.IsEnabled = device.Status != DeviceConnectionStatus.Ghost;
+
+                _nameBox.Text = device.CurrentName;
+                _noteBox.Text = device.Note;
+                SelectCategoryInCombo(device.UserCategory);
+
+                if (device.IsRenamed)
+                {
+                    _originalHint.Text = LocalizationService.Format("HintOriginalName", device.OriginalName);
+                    _originalHint.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    _originalHint.Visibility = Visibility.Collapsed;
+                }
+
+                if (device.NeedsReapply)
+                {
+                    _reapplyHint.Text = LocalizationService.Format("HintNeedsReapply", device.CustomName);
+                    _reapplyHint.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    _reapplyHint.Visibility = Visibility.Collapsed;
+                }
+
+                _pendingHint.Text = LocalizationService.Get("HintPendingRestart");
+                _pendingHint.Visibility = device.HasPendingRestart ? Visibility.Visible : Visibility.Collapsed;
+
+                _restoreBtn.IsEnabled = device.IsRenamed;
+            }
+            finally
+            {
+                _suppressBinding = false;
+            }
+        }
+
+        public void ShowFeedback(string message, string tone)
+        {
+            if (string.IsNullOrEmpty(message))
+            {
+                ClearFeedback();
+                return;
+            }
+
+            _feedbackText.Text = message;
+            if (tone == "positive")
+            {
+                _feedbackBox.SetResourceReference(Border.BackgroundProperty, "PositiveBgBrush");
+                _feedbackBox.SetResourceReference(Border.BorderBrushProperty, "PositiveDotBrush");
+                _feedbackText.SetResourceReference(TextBlock.ForegroundProperty, "PositiveFgBrush");
+            }
+            else if (tone == "warning")
+            {
+                _feedbackBox.SetResourceReference(Border.BackgroundProperty, "WarningBgBrush");
+                _feedbackBox.SetResourceReference(Border.BorderBrushProperty, "WarningBorderBrush");
+                _feedbackText.SetResourceReference(TextBlock.ForegroundProperty, "WarningFgBrush");
+            }
+            else if (tone == "negative")
+            {
+                _feedbackBox.SetResourceReference(Border.BackgroundProperty, "NegativeBgBrush");
+                _feedbackBox.SetResourceReference(Border.BorderBrushProperty, "NegativeBorderBrush");
+                _feedbackText.SetResourceReference(TextBlock.ForegroundProperty, "NegativeFgBrush");
+            }
+            else
+            {
+                _feedbackBox.SetResourceReference(Border.BackgroundProperty, "UpdateBarBgBrush");
+                _feedbackBox.SetResourceReference(Border.BorderBrushProperty, "UpdateBarBorderBrush");
+                _feedbackText.SetResourceReference(TextBlock.ForegroundProperty, "UpdateBarFgBrush");
+            }
+            _feedbackBox.Visibility = Visibility.Visible;
+        }
+
+        public void ClearFeedback()
+        {
+            _feedbackBox.Visibility = Visibility.Collapsed;
+        }
+
+        public void RefreshLocalizedTexts()
+        {
+            _emptyTitle.Text = LocalizationService.Get("InspectorEmptyTitle");
+            _emptyHint.Text = LocalizationService.Get("InspectorEmptyHint");
+            _lblMac.Text = LocalizationService.Get("LabelMac");
+            _lblBattery.Text = LocalizationService.Get("LabelBattery");
+            _lblProtocol.Text = LocalizationService.Get("LabelProtocol");
+            _copyMacBtn.ToolTip = LocalizationService.Get("TooltipCopyMac");
+            _removeBtn.Content = LocalizationService.Get("BtnRemove");
+            _lblDisplayName.Text = LocalizationService.Get("LabelDisplayName");
+            _lblCategory.Text = LocalizationService.Get("LabelCategory");
+            _lblNote.Text = LocalizationService.Get("LabelNote");
+            _saveBtn.Content = LocalizationService.Get("BtnSave");
+            _restoreBtn.Content = LocalizationService.Get("BtnRestoreOriginal");
+
+            var selectedCat = GetSelectedCategory();
+            _categoryBox.Items.Clear();
+            foreach (DeviceCategory cat in Enum.GetValues(typeof(DeviceCategory)))
+            {
+                _categoryBox.Items.Add(new ComboBoxItem
+                {
+                    Tag = cat,
+                    Content = GetCategoryDisplayName(cat)
+                });
+            }
+            SelectCategoryInCombo(_device != null ? _device.UserCategory : selectedCat);
+
+            if (_device != null)
+                SetDevice(_device, false);
+        }
+
+        public static string GetCategoryDisplayName(DeviceCategory cat)
+        {
+            switch (cat)
+            {
+                case DeviceCategory.Auto: return LocalizationService.Get("CatAuto");
+                case DeviceCategory.Headphones: return LocalizationService.Get("CatHeadphones");
+                case DeviceCategory.Mouse: return LocalizationService.Get("CatMouse");
+                case DeviceCategory.Keyboard: return LocalizationService.Get("CatKeyboard");
+                case DeviceCategory.Speaker: return LocalizationService.Get("CatSpeaker");
+                case DeviceCategory.Gamepad: return LocalizationService.Get("CatGamepad");
+                case DeviceCategory.Phone: return LocalizationService.Get("CatPhone");
+                default: return LocalizationService.Get("CatOther");
+            }
+        }
+
+        private void ApplyStatusPill(DeviceConnectionStatus status)
+        {
+            if (status == DeviceConnectionStatus.Connected)
+            {
+                _statusPill.SetResourceReference(Border.BackgroundProperty, "PositiveBgBrush");
+                _statusText.SetResourceReference(TextBlock.ForegroundProperty, "PositiveFgBrush");
+                _statusText.Text = LocalizationService.Get("StatusConnected");
+            }
+            else if (status == DeviceConnectionStatus.Ghost)
+            {
+                _statusPill.SetResourceReference(Border.BackgroundProperty, "NegativeBgBrush");
+                _statusText.SetResourceReference(TextBlock.ForegroundProperty, "NegativeFgBrush");
+                _statusText.Text = LocalizationService.Get("StatusGhost");
+            }
+            else
+            {
+                _statusPill.SetResourceReference(Border.BackgroundProperty, "NeutralPillBgBrush");
+                _statusText.SetResourceReference(TextBlock.ForegroundProperty, "NeutralPillFgBrush");
+                _statusText.Text = LocalizationService.Get("StatusPaired");
+            }
+        }
+
+        private void OnSaveClick(object sender, RoutedEventArgs e)
+        {
+            if (_suppressBinding || _device == null) return;
+            string name = (_nameBox.Text ?? string.Empty).Trim();
+            string note = (_noteBox.Text ?? string.Empty).Trim();
+            DeviceCategory cat = GetSelectedCategory();
+
+            if (string.IsNullOrEmpty(name) && _device.Status != DeviceConnectionStatus.Ghost)
+            {
+                ShowFeedback(LocalizationService.Get("MsgEmptyNameError"), "negative");
+                return;
+            }
+
+            if (SaveRequested != null)
+                SaveRequested(_device, name, cat, note);
+        }
+
+        private void OnCopyMacClick(object sender, RoutedEventArgs e)
+        {
+            if (_device == null) return;
+            try
+            {
+                Clipboard.SetText(_device.FormattedMac);
+                _copyMacBtn.Content = Icons.Create(Icons.Check, 13, "PositiveDotBrush");
+                _copyTimer.Stop();
+                _copyTimer.Start();
+            }
+            catch
+            {
+            }
+        }
+
+        private DeviceCategory GetSelectedCategory()
+        {
+            var item = _categoryBox.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is DeviceCategory)
+                return (DeviceCategory)item.Tag;
+            return DeviceCategory.Auto;
+        }
+
+        private void SelectCategoryInCombo(DeviceCategory cat)
+        {
+            foreach (var obj in _categoryBox.Items)
+            {
+                var item = obj as ComboBoxItem;
+                if (item != null && item.Tag is DeviceCategory && (DeviceCategory)item.Tag == cat)
+                {
+                    _categoryBox.SelectedItem = item;
+                    return;
+                }
+            }
+            if (_categoryBox.Items.Count > 0)
+                _categoryBox.SelectedIndex = 0;
+        }
+
+        private static TextBlock CreateMetaLabel()
+        {
+            var tb = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            return tb;
+        }
+
+        private static TextBlock CreateFormLabel()
+        {
+            var tb = new TextBlock { FontSize = 12.5, FontWeight = FontWeights.Medium };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            return tb;
+        }
+    }
+}
