@@ -1326,7 +1326,7 @@ namespace BlueForge.Views
                 this,
                 LocalizationService.Get("ConfirmRemoveTitle"),
                 LocalizationService.Get("ConfirmRemoveBody"),
-                LocalizationService.Get("BtnConfirm"),
+                LocalizationService.Get("BtnConfirmUnpair"),
                 true,
                 new[] { name + "  (" + device.FormattedMac + ")" });
 

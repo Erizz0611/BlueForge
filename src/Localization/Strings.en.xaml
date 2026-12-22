@@ -69,6 +69,7 @@
     <sys:String x:Key="LabelProtocol">Protocol</sys:String>
     <sys:String x:Key="TooltipCopyMac">Copy MAC</sys:String>
     <sys:String x:Key="BtnRemove">Unpair</sys:String>
+    <sys:String x:Key="TooltipRemove">Completely unpair and forget this device on Windows (not a temporary disconnect)</sys:String>
 
     <sys:String x:Key="LabelDisplayName">Display name</sys:String>
     <sys:String x:Key="LabelCategory">Category</sys:String>
@@ -115,8 +116,9 @@
     <sys:String x:Key="BtnConfirm">Confirm</sys:String>
     <sys:String x:Key="BtnClose">Close</sys:String>
 
-    <sys:String x:Key="ConfirmRemoveTitle">Unpair device</sys:String>
-    <sys:String x:Key="ConfirmRemoveBody">Remove pairing and delete the Registry entry for this device? You will need to pair it again to use it.</sys:String>
+    <sys:String x:Key="ConfirmRemoveTitle">Confirm unpair (not disconnect)</sys:String>
+    <sys:String x:Key="ConfirmRemoveBody">Note: This action UNPAIRS (forgets) the device and deletes its Registry entry — it is NOT a normal disconnect.&#x0a;&#x0a;If you only want to disconnect temporarily, click Cancel and use Windows Bluetooth Settings instead. Are you sure you want to unpair this device?</sys:String>
+    <sys:String x:Key="BtnConfirmUnpair">Unpair anyway</sys:String>
 
     <sys:String x:Key="ConfirmCleanGhostTitle">Clean unnamed ghost MAC entries</sys:String>
     <sys:String x:Key="ConfirmCleanGhostBody">Permanently delete {0} unnamed entry/entries remaining in BTHPORT\Parameters\Devices:</sys:String>

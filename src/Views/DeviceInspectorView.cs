@@ -652,6 +652,7 @@ namespace BlueForge.Views
             _lblProtocol.Text = LocalizationService.Get("LabelProtocol");
             _copyMacBtn.ToolTip = LocalizationService.Get("TooltipCopyMac");
             _removeBtn.Content = LocalizationService.Get("BtnRemove");
+            _removeBtn.ToolTip = LocalizationService.Get("TooltipRemove");
             _lblDisplayName.Text = LocalizationService.Get("LabelDisplayName");
             _lblCategory.Text = LocalizationService.Get("LabelCategory");
             _lblBrand.Text = LocalizationService.Get("LabelBrand");

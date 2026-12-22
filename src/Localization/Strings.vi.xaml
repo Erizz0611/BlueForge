@@ -69,6 +69,7 @@
     <sys:String x:Key="LabelProtocol">Kết nối</sys:String>
     <sys:String x:Key="TooltipCopyMac">Sao chép MAC</sys:String>
     <sys:String x:Key="BtnRemove">Gỡ ghép nối</sys:String>
+    <sys:String x:Key="TooltipRemove">Hủy ghép nối hoàn toàn khỏi Windows (không phải ngắt kết nối tạm thời)</sys:String>
 
     <sys:String x:Key="LabelDisplayName">Tên hiển thị</sys:String>
     <sys:String x:Key="LabelCategory">Phân loại</sys:String>
@@ -115,8 +116,9 @@
     <sys:String x:Key="BtnConfirm">Xác nhận</sys:String>
     <sys:String x:Key="BtnClose">Đóng</sys:String>
 
-    <sys:String x:Key="ConfirmRemoveTitle">Gỡ ghép nối thiết bị</sys:String>
-    <sys:String x:Key="ConfirmRemoveBody">Bạn có chắc muốn gỡ ghép nối và xóa thông tin Registry của thiết bị này? Bạn sẽ cần ghép nối lại nếu muốn dùng tiếp.</sys:String>
+    <sys:String x:Key="ConfirmRemoveTitle">Xác nhận gỡ ghép nối (không phải ngắt kết nối)</sys:String>
+    <sys:String x:Key="ConfirmRemoveBody">Lưu ý: Thao tác này sẽ HỦY GHÉP NỐI (quên hoàn toàn thiết bị và xóa khỏi Registry), KHÔNG PHẢI ngắt kết nối bình thường.&#x0a;&#x0a;Nếu bạn chỉ muốn ngắt kết nối tạm thời, hãy bấm Hủy và dùng Cài đặt Bluetooth của Windows. Bạn vẫn muốn gỡ ghép nối thiết bị này?</sys:String>
+    <sys:String x:Key="BtnConfirmUnpair">Vẫn gỡ ghép nối</sys:String>
 
     <sys:String x:Key="ConfirmCleanGhostTitle">Dọn các mục MAC rác không tên</sys:String>
     <sys:String x:Key="ConfirmCleanGhostBody">Sẽ xóa vĩnh viễn {0} entry không tên còn sót trong BTHPORT\Parameters\Devices:</sys:String>

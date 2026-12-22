@@ -85,6 +85,7 @@ namespace BlueForge.Views
             var cancelBtn = new Button
             {
                 Content = LocalizationService.Get("BtnCancel"),
+                IsCancel = true,
                 MinWidth = 76,
                 Margin = new Thickness(0, 0, 8, 0)
             };
@@ -104,6 +105,8 @@ namespace BlueForge.Views
             stack.Children.Add(btnRow);
 
             win.Content = stack;
+            if (destructive)
+                win.Loaded += (s, e) => cancelBtn.Focus();
             return win.ShowDialog() == true;
         }
 
