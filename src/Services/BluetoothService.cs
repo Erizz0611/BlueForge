@@ -226,7 +226,8 @@ namespace BlueForge.Services
                 if (string.IsNullOrEmpty(record.OriginalName) && !string.IsNullOrEmpty(device.CurrentName))
                     record.OriginalName = device.CurrentName;
 
-                WriteRegistryName(device, trimmedName);
+                WriteRegistryName(device, trimmedName, false);
+                TryUpdateWin32DeviceRecord(device.MacAddress, trimmedName);
                 TryUpdatePnpFriendlyName(device, trimmedName);
 
                 record.CustomName = trimmedName;
@@ -262,7 +263,8 @@ namespace BlueForge.Services
                 return false;
 
             string original = device.OriginalName;
-            WriteRegistryName(device, original);
+            WriteRegistryName(device, original, true);
+            TryUpdateWin32DeviceRecord(device.MacAddress, original);
             TryUpdatePnpFriendlyName(device, original);
 
             SavedDeviceRecord record;
@@ -311,7 +313,8 @@ namespace BlueForge.Services
                 if (string.Equals(d.CurrentName, saved.CustomName, StringComparison.Ordinal))
                     continue;
 
-                WriteRegistryName(d, saved.CustomName);
+                WriteRegistryName(d, saved.CustomName, false);
+                TryUpdateWin32DeviceRecord(d.MacAddress, saved.CustomName);
                 TryUpdatePnpFriendlyName(d, saved.CustomName);
                 d.CurrentName = saved.CustomName;
                 d.CustomName = saved.CustomName;
@@ -382,7 +385,8 @@ namespace BlueForge.Services
                         if (string.IsNullOrEmpty(dst.OriginalName) && !string.IsNullOrEmpty(dev.CurrentName))
                             dst.OriginalName = dev.CurrentName;
 
-                        WriteRegistryName(dev, dst.CustomName);
+                        WriteRegistryName(dev, dst.CustomName, false);
+                        TryUpdateWin32DeviceRecord(mac, dst.CustomName);
                         TryUpdatePnpFriendlyName(dev, dst.CustomName);
                         dev.OriginalName = dst.OriginalName ?? string.Empty;
                         dev.CustomName = dst.CustomName;
@@ -403,8 +407,46 @@ namespace BlueForge.Services
             return renamedCount;
         }
 
-        public Task<OperationResult> ApplyChangesRestartBluetoothAsync()
+        public Task<OperationResult> ApplyChangesRestartBluetoothAsync(
+            IEnumerable<BluetoothDeviceInfo> allDevices = null,
+            HashSet<string> pendingMacs = null,
+            AppConfig config = null)
         {
+            // Snapshot pending targets on calling thread before background restart
+            var pendingTargets = new List<Tuple<BluetoothDeviceInfo, string, bool>>();
+            if (allDevices != null && pendingMacs != null && pendingMacs.Count > 0)
+            {
+                foreach (var d in allDevices)
+                {
+                    if (!pendingMacs.Contains(d.MacAddress))
+                        continue;
+
+                    string targetName = d.CurrentName;
+                    bool isRestore = false;
+
+                    if (config != null && config.Devices != null)
+                    {
+                        SavedDeviceRecord rec;
+                        if (config.Devices.TryGetValue(d.MacAddress, out rec) && rec != null)
+                        {
+                            if (!string.IsNullOrWhiteSpace(rec.CustomName))
+                            {
+                                targetName = rec.CustomName.Trim();
+                                isRestore = false;
+                            }
+                            else if (!string.IsNullOrWhiteSpace(rec.OriginalName))
+                            {
+                                targetName = rec.OriginalName.Trim();
+                                isRestore = true;
+                            }
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(targetName))
+                        pendingTargets.Add(Tuple.Create(d, targetName, isRestore));
+                }
+            }
+
             return Task.Run(() =>
             {
                 ServiceController bth = null;
@@ -451,6 +493,18 @@ namespace BlueForge.Services
                         bth.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(12));
                     }
 
+                    // Re-write FriendlyName, Name, and LEName WHILE bthserv is stopped so stale kernel flush cannot overwrite them
+                    foreach (var t in pendingTargets)
+                    {
+                        try
+                        {
+                            WriteRegistryName(t.Item1, t.Item2, t.Item3);
+                        }
+                        catch
+                        {
+                        }
+                    }
+
                     Thread.Sleep(400);
                     bth.Start();
                     bth.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(12));
@@ -473,6 +527,13 @@ namespace BlueForge.Services
                         catch
                         {
                         }
+                    }
+
+                    // Sync Win32 kernel cache & PnP DEVPKEY_Device_FriendlyName after bthserv restarts
+                    foreach (var t in pendingTargets)
+                    {
+                        TryUpdateWin32DeviceRecord(t.Item1.MacAddress, t.Item2);
+                        TryUpdatePnpFriendlyName(t.Item1, t.Item2);
                     }
 
                     // Re-enumerate PnP tree so Windows 11 Quick Settings refreshes device names immediately
@@ -689,12 +750,18 @@ namespace BlueForge.Services
                             dev.HasRegistryEntry = true;
                             dev.RegistrySubKeyName = subName;
 
-                            // Read Name defensively (REG_BINARY UTF-8 or REG_SZ across Windows/driver variants)
-                            object rawName = sub.GetValue("Name");
-                            string parsedName = ReadRegistryDeviceName(rawName);
-                            if (!string.IsNullOrWhiteSpace(parsedName))
+                            // Read effective name defensively: FriendlyName (user custom) -> Name -> LEName (BLE)
+                            string friendlyName = ReadRegistryDeviceName(sub.GetValue("FriendlyName"));
+                            string regName = ReadRegistryDeviceName(sub.GetValue("Name"));
+                            string leName = ReadRegistryDeviceName(sub.GetValue("LEName"));
+
+                            string effectiveName = !string.IsNullOrWhiteSpace(friendlyName)
+                                ? friendlyName
+                                : (!string.IsNullOrWhiteSpace(regName) ? regName : leName);
+
+                            if (!string.IsNullOrWhiteSpace(effectiveName))
                             {
-                                dev.CurrentName = parsedName;
+                                dev.CurrentName = effectiveName;
                                 dev.HasRegistryName = true;
                             }
 
@@ -930,7 +997,7 @@ namespace BlueForge.Services
             return anySuccess;
         }
 
-        private static void WriteRegistryName(BluetoothDeviceInfo device, string newName)
+        private static void WriteRegistryName(BluetoothDeviceInfo device, string newName, bool isRestore = false)
         {
             string subKey = string.IsNullOrEmpty(device.RegistrySubKeyName)
                 ? device.MacAddress.ToLowerInvariant()
@@ -953,14 +1020,46 @@ namespace BlueForge.Services
 
                     byte[] utf8NullTerminated = Encoding.UTF8.GetBytes(newName + "\0");
                     devKey.SetValue("Name", utf8NullTerminated, RegistryValueKind.Binary);
+
+                    // Windows 11 stores custom user names in FriendlyName (0x00 when unset)
+                    if (isRestore)
+                        devKey.SetValue("FriendlyName", new byte[] { 0x00 }, RegistryValueKind.Binary);
+                    else
+                        devKey.SetValue("FriendlyName", utf8NullTerminated, RegistryValueKind.Binary);
+
+                    // On BLE peripherals, also update LEName if present so reconnect/restart doesn't revert to stale name
+                    if (devKey.GetValue("LEName") != null)
+                        devKey.SetValue("LEName", utf8NullTerminated, RegistryValueKind.Binary);
                 }
+            }
+        }
+
+        private static void TryUpdateWin32DeviceRecord(string macAddress, string newName)
+        {
+            try
+            {
+                ulong addr;
+                if (!TryParseMacUlong(macAddress, out addr))
+                    return;
+
+                var info = new NativeBluetooth.BLUETOOTH_DEVICE_INFO
+                {
+                    dwSize = (uint)Marshal.SizeOf(typeof(NativeBluetooth.BLUETOOTH_DEVICE_INFO)),
+                    Address = addr,
+                    szName = newName ?? string.Empty
+                };
+                NativeBluetooth.BluetoothUpdateDeviceRecord(ref info);
+            }
+            catch
+            {
             }
         }
 
         private static void TryUpdatePnpFriendlyName(BluetoothDeviceInfo device, string newName)
         {
-            // Best-effort update on SetupAPI + Enum keys (SYSTEM-owned keys are skipped safely; bthserv restart refreshes them)
+            // Best-effort update on SetupAPI (both DEVPKEY_Device_FriendlyName and SPDRP_FRIENDLYNAME) + Enum keys
             byte[] unicodeBytes = Encoding.Unicode.GetBytes(newName + "\0");
+            var keyFriendly = NativeBluetooth.DEVPKEY_Device_FriendlyName;
             foreach (var enumName in new[] { "BTHENUM", "BTHLE" })
             {
                 try
@@ -987,6 +1086,15 @@ namespace BlueForge.Services
 
                             if (instanceId.StartsWith(enumName + @"\DEV_" + device.MacAddress, StringComparison.OrdinalIgnoreCase))
                             {
+                                NativeBluetooth.SetupDiSetDevicePropertyW(
+                                    hInfo,
+                                    ref devInfo,
+                                    ref keyFriendly,
+                                    NativeBluetooth.DEVPROP_TYPE_STRING,
+                                    unicodeBytes,
+                                    unicodeBytes.Length,
+                                    0);
+
                                 NativeBluetooth.SetupDiSetDeviceRegistryPropertyW(
                                     hInfo,
                                     ref devInfo,

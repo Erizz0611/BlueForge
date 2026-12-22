@@ -1282,7 +1282,7 @@ namespace BlueForge.Views
 
             try
             {
-                var res = await _btService.ApplyChangesRestartBluetoothAsync();
+                var res = await _btService.ApplyChangesRestartBluetoothAsync(_allDevices, _pendingRestartMacs, _config);
                 if (res.Success)
                 {
                     _pendingRestartMacs.Clear();

@@ -170,6 +170,10 @@ namespace BlueForge.Services
             ref BLUETOOTH_DEVICE_INFO pbtdi);
 
         [DllImport("BluetoothAPIs.dll", SetLastError = true)]
+        public static extern uint BluetoothUpdateDeviceRecord(
+            ref BLUETOOTH_DEVICE_INFO pbtdi);
+
+        [DllImport("BluetoothAPIs.dll", SetLastError = true)]
         public static extern uint BluetoothRemoveDevice(ref ulong pAddress);
 
         [DllImport("BluetoothAPIs.dll", SetLastError = true)]
@@ -229,6 +233,17 @@ namespace BlueForge.Services
             uint property,
             byte[] propertyBuffer,
             int propertyBufferSize);
+
+        [DllImport("SetupAPI.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SetupDiSetDevicePropertyW(
+            IntPtr deviceInfoSet,
+            ref SP_DEVINFO_DATA deviceInfoData,
+            ref DEVPROPKEY propertyKey,
+            uint propertyType,
+            byte[] propertyBuffer,
+            int propertyBufferSize,
+            uint flags);
 
         [DllImport("SetupAPI.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
