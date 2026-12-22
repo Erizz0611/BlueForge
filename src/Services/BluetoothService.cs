@@ -218,7 +218,8 @@ namespace BlueForge.Services
                 config.Devices[device.MacAddress] = record;
             }
 
-            if (!string.IsNullOrEmpty(trimmedName) &&
+            if (!IsBleDevice(device) &&
+                !string.IsNullOrEmpty(trimmedName) &&
                 !string.Equals(trimmedName, device.CurrentName, StringComparison.Ordinal))
             {
                 // Backup original name on the very first rename
@@ -258,7 +259,7 @@ namespace BlueForge.Services
             AppConfig config,
             HashSet<string> pendingRestartMacs)
         {
-            if (device == null || string.IsNullOrEmpty(device.OriginalName))
+            if (device == null || IsBleDevice(device) || string.IsNullOrEmpty(device.OriginalName))
                 return false;
 
             string original = device.OriginalName;
@@ -304,6 +305,8 @@ namespace BlueForge.Services
             int count = 0;
             foreach (var d in devices)
             {
+                if (IsBleDevice(d))
+                    continue;
                 SavedDeviceRecord saved;
                 if (!config.Devices.TryGetValue(d.MacAddress, out saved) || saved == null)
                     continue;
@@ -378,7 +381,8 @@ namespace BlueForge.Services
                     if (Enum.TryParse(dst.Category, true, out parsedCat))
                         dev.UserCategory = parsedCat;
 
-                    if (!string.IsNullOrEmpty(dst.CustomName) &&
+                    if (!IsBleDevice(dev) &&
+                        !string.IsNullOrEmpty(dst.CustomName) &&
                         !string.Equals(dev.CurrentName, dst.CustomName, StringComparison.Ordinal))
                     {
                         if (string.IsNullOrEmpty(dst.OriginalName) && !string.IsNullOrEmpty(dev.CurrentName))
@@ -669,6 +673,11 @@ namespace BlueForge.Services
         }
 
         // --- Private helpers ---
+
+        private static bool IsBleDevice(BluetoothDeviceInfo device)
+        {
+            return device != null && string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
+        }
 
         private static bool IsBluetoothServiceRunning()
         {

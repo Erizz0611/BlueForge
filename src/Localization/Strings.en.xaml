@@ -80,6 +80,7 @@
     <sys:String x:Key="HintOriginalName">Original: {0}</sys:String>
     <sys:String x:Key="HintNeedsReapply">Differs from saved name ({0}). Use "Re-apply saved names".</sys:String>
     <sys:String x:Key="HintPendingRestart">Waiting for Bluetooth restart to update Windows Quick Settings.</sys:String>
+    <sys:String x:Key="HintBleRenameLocked">Renaming is temporarily locked for BLE devices because Windows resets BLE names from firmware on reconnect. Category and notes can still be edited.</sys:String>
 
     <!-- Pending Apply Bar -->
     <sys:String x:Key="PendingBarText">{0} device(s) modified — restart Bluetooth to apply changes in Windows Quick Settings.</sys:String>

@@ -80,6 +80,7 @@
     <sys:String x:Key="HintOriginalName">Tên gốc: {0}</sys:String>
     <sys:String x:Key="HintNeedsReapply">Khác tên đã lưu ({0}). Có thể dùng "Áp lại tên đã lưu".</sys:String>
     <sys:String x:Key="HintPendingRestart">Đang chờ khởi động lại Bluetooth để cập nhật lên Quick Settings.</sys:String>
+    <sys:String x:Key="HintBleRenameLocked">Tạm khóa đổi tên cho thiết bị BLE vì Windows tự đặt lại theo firmware khi kết nối lại. Bạn vẫn có thể sửa phân loại và ghi chú.</sys:String>
 
     <!-- Pending Apply Bar -->
     <sys:String x:Key="PendingBarText">Đã sửa {0} thiết bị — khởi động lại Bluetooth để tên mới hiển thị trên Windows Quick Settings.</sys:String>

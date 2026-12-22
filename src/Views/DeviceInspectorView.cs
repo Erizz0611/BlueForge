@@ -32,6 +32,7 @@ namespace BlueForge.Views
         private readonly TextBlock _originalHint;
         private readonly TextBlock _reapplyHint;
         private readonly TextBlock _pendingHint;
+        private readonly TextBlock _bleLockHint;
         private readonly ComboBox _categoryBox;
         private readonly TextBox _noteBox;
         private readonly Button _saveBtn;
@@ -309,6 +310,10 @@ namespace BlueForge.Views
             _pendingHint.SetResourceReference(TextBlock.ForegroundProperty, "WarningFgBrush");
             content.Children.Add(_pendingHint);
 
+            _bleLockHint = new TextBlock { FontSize = 11.5, TextWrapping = TextWrapping.Wrap, LineHeight = 16, Margin = new Thickness(0, 2, 0, 2), Visibility = Visibility.Collapsed };
+            _bleLockHint.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            content.Children.Add(_bleLockHint);
+
             // Category dropdown
             _lblCategory = CreateFormLabel();
             _lblCategory.Margin = new Thickness(0, 9, 0, 0);
@@ -405,7 +410,8 @@ namespace BlueForge.Views
             _connectBtn.IsEnabled = device.Status != DeviceConnectionStatus.Ghost;
             _pendingHint.Text = LocalizationService.Get("HintPendingRestart");
             _pendingHint.Visibility = device.HasPendingRestart ? Visibility.Visible : Visibility.Collapsed;
-            _restoreBtn.IsEnabled = device.IsRenamed;
+            bool isBle = string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
+            _restoreBtn.IsEnabled = !isBle && device.IsRenamed;
         }
 
         public void SetDevice(BluetoothDeviceInfo device, bool clearFeedback = true)
@@ -452,11 +458,17 @@ namespace BlueForge.Views
                 _connectBtnText.Text = LocalizationService.Get(isConnected ? "BtnDisconnect" : "BtnConnect");
                 _connectBtn.IsEnabled = device.Status != DeviceConnectionStatus.Ghost;
 
+                bool isBle = string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
                 _nameBox.Text = device.CurrentName;
+                _nameBox.IsReadOnly = isBle;
+                _nameBox.Opacity = isBle ? 0.68 : 1.0;
                 _noteBox.Text = device.Note;
                 SelectCategoryInCombo(device.UserCategory);
 
-                if (device.IsRenamed)
+                _bleLockHint.Text = LocalizationService.Get("HintBleRenameLocked");
+                _bleLockHint.Visibility = isBle ? Visibility.Visible : Visibility.Collapsed;
+
+                if (device.IsRenamed && !isBle)
                 {
                     _originalHint.Text = LocalizationService.Format("HintOriginalName", device.OriginalName);
                     _originalHint.Visibility = Visibility.Visible;
@@ -466,7 +478,7 @@ namespace BlueForge.Views
                     _originalHint.Visibility = Visibility.Collapsed;
                 }
 
-                if (device.NeedsReapply)
+                if (device.NeedsReapply && !isBle)
                 {
                     _reapplyHint.Text = LocalizationService.Format("HintNeedsReapply", device.CustomName);
                     _reapplyHint.Visibility = Visibility.Visible;
@@ -479,7 +491,7 @@ namespace BlueForge.Views
                 _pendingHint.Text = LocalizationService.Get("HintPendingRestart");
                 _pendingHint.Visibility = device.HasPendingRestart ? Visibility.Visible : Visibility.Collapsed;
 
-                _restoreBtn.IsEnabled = device.IsRenamed;
+                _restoreBtn.IsEnabled = !isBle && device.IsRenamed;
             }
             finally
             {
@@ -542,6 +554,7 @@ namespace BlueForge.Views
             _lblNote.Text = LocalizationService.Get("LabelNote");
             _saveBtn.Content = LocalizationService.Get("BtnSave");
             _restoreBtn.Content = LocalizationService.Get("BtnRestoreOriginal");
+            _bleLockHint.Text = LocalizationService.Get("HintBleRenameLocked");
 
             var selectedCat = GetSelectedCategory();
             _categoryBox.Items.Clear();
@@ -599,11 +612,12 @@ namespace BlueForge.Views
         private void OnSaveClick(object sender, RoutedEventArgs e)
         {
             if (_suppressBinding || _device == null) return;
-            string name = (_nameBox.Text ?? string.Empty).Trim();
+            bool isBle = string.Equals(_device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
+            string name = isBle ? _device.CurrentName : (_nameBox.Text ?? string.Empty).Trim();
             string note = (_noteBox.Text ?? string.Empty).Trim();
             DeviceCategory cat = GetSelectedCategory();
 
-            if (string.IsNullOrEmpty(name) && _device.Status != DeviceConnectionStatus.Ghost)
+            if (!isBle && string.IsNullOrEmpty(name) && _device.Status != DeviceConnectionStatus.Ghost)
             {
                 ShowFeedback(LocalizationService.Get("MsgEmptyNameError"), "negative");
                 return;
