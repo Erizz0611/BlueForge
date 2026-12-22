@@ -19,6 +19,9 @@ namespace BlueForge.Models
         [DataMember(Name = "category", EmitDefaultValue = false)]
         public string Category { get; set; }
 
+        [DataMember(Name = "brand", EmitDefaultValue = false)]
+        public string Brand { get; set; }
+
         [DataMember(Name = "updatedAtUtc", EmitDefaultValue = false)]
         public string UpdatedAtUtc { get; set; }
 
@@ -28,6 +31,7 @@ namespace BlueForge.Models
             CustomName = string.Empty;
             Note = string.Empty;
             Category = DeviceCategory.Auto.ToString();
+            Brand = string.Empty;
             UpdatedAtUtc = string.Empty;
         }
     }
@@ -44,6 +48,9 @@ namespace BlueForge.Models
         [DataMember(Name = "hideGhosts", EmitDefaultValue = false)]
         public bool? HideGhosts { get; set; }
 
+        [DataMember(Name = "advancedBrandEdit", EmitDefaultValue = false)]
+        public bool? AdvancedBrandEdit { get; set; }
+
         [DataMember(Name = "devices")]
         public Dictionary<string, SavedDeviceRecord> Devices { get; set; }
 
@@ -52,6 +59,7 @@ namespace BlueForge.Models
             Language = "vi";
             Theme = "auto";
             HideGhosts = true;
+            AdvancedBrandEdit = false;
             Devices = new Dictionary<string, SavedDeviceRecord>(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -63,6 +71,8 @@ namespace BlueForge.Models
                 Theme = "auto";
             if (!HideGhosts.HasValue)
                 HideGhosts = true;
+            if (!AdvancedBrandEdit.HasValue)
+                AdvancedBrandEdit = false;
             if (Devices == null)
                 Devices = new Dictionary<string, SavedDeviceRecord>(StringComparer.OrdinalIgnoreCase);
             else if (!(Devices.Comparer == StringComparer.OrdinalIgnoreCase))

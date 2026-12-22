@@ -170,7 +170,20 @@ namespace BlueForge.Services
                         DeviceCategory parsed;
                         if (Enum.TryParse(saved.Category, true, out parsed))
                             dev.UserCategory = parsed;
+
+                        if (!string.IsNullOrWhiteSpace(saved.Brand) &&
+                            !string.Equals(saved.Brand, "Auto", StringComparison.OrdinalIgnoreCase))
+                        {
+                            DeviceBrand parsedBrand;
+                            if (Enum.TryParse(saved.Brand, true, out parsedBrand))
+                                dev.UserBrand = parsedBrand;
+                        }
+                        else
+                        {
+                            dev.UserBrand = null;
+                        }
                     }
+                    dev.DetectedBrand = DetectBrand(dev.OriginalName, dev.CurrentName);
 
                     if (pendingRestartMacs != null && pendingRestartMacs.Contains(dev.MacAddress))
                         dev.HasPendingRestart = true;
@@ -199,6 +212,7 @@ namespace BlueForge.Services
             BluetoothDeviceInfo device,
             string newName,
             DeviceCategory userCategory,
+            DeviceBrand? userBrand,
             string note,
             AppConfig config,
             HashSet<string> pendingRestartMacs,
@@ -246,11 +260,14 @@ namespace BlueForge.Services
 
             record.Note = trimmedNote;
             record.Category = userCategory.ToString();
+            record.Brand = userBrand.HasValue ? userBrand.Value.ToString() : string.Empty;
             record.UpdatedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");
 
             device.Note = trimmedNote;
             device.UserCategory = userCategory;
+            device.UserBrand = userBrand;
             device.DetectedCategory = DetectCategory(device.ClassOfDevice, device.CurrentName, device.Protocol);
+            device.DetectedBrand = DetectBrand(device.OriginalName, device.CurrentName);
             return true;
         }
 
@@ -366,6 +383,8 @@ namespace BlueForge.Services
                     dst.Note = src.Note;
                 if (!string.IsNullOrEmpty(src.Category))
                     dst.Category = src.Category;
+                if (!string.IsNullOrEmpty(src.Brand))
+                    dst.Brand = src.Brand;
                 if (!string.IsNullOrEmpty(src.CustomName))
                     dst.CustomName = src.CustomName;
                 if (string.IsNullOrEmpty(dst.OriginalName) && !string.IsNullOrEmpty(src.OriginalName))
@@ -380,6 +399,15 @@ namespace BlueForge.Services
                     DeviceCategory parsedCat;
                     if (Enum.TryParse(dst.Category, true, out parsedCat))
                         dev.UserCategory = parsedCat;
+
+                    if (!string.IsNullOrWhiteSpace(dst.Brand) &&
+                        !string.Equals(dst.Brand, "Auto", StringComparison.OrdinalIgnoreCase))
+                    {
+                        DeviceBrand parsedBrand;
+                        if (Enum.TryParse(dst.Brand, true, out parsedBrand))
+                            dev.UserBrand = parsedBrand;
+                    }
+                    dev.DetectedBrand = DetectBrand(dev.OriginalName, dev.CurrentName);
 
                     if (!IsBleDevice(dev) &&
                         !string.IsNullOrEmpty(dst.CustomName) &&
@@ -1287,6 +1315,70 @@ namespace BlueForge.Services
             string norm = NormalizeMac(mac);
             if (norm.Length != 12) return false;
             return ulong.TryParse(norm, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out addr);
+        }
+
+        public static DeviceBrand DetectBrand(string originalName, string currentName)
+        {
+            // Always prefer original factory name so custom renames do not break brand recognition
+            string source = !string.IsNullOrWhiteSpace(originalName) ? originalName : currentName;
+            DeviceBrand b = MatchBrandKeyword(source);
+            if (b != DeviceBrand.Unknown)
+                return b;
+            return MatchBrandKeyword(currentName);
+        }
+
+        private static DeviceBrand MatchBrandKeyword(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return DeviceBrand.Unknown;
+            string n = raw.ToLowerInvariant();
+
+            if (n.Contains("soundcore") || n.Contains("anker") || n.Contains("r50i") ||
+                n.Contains("p30i") || n.Contains("p40i") || n.Contains("p20i") || n.Contains("a3959") ||
+                n.Contains("life q") || n.Contains("life p") || n.Contains("liberty") ||
+                n.Contains("space one") || n.Contains("space q") || n.Contains("space a40"))
+                return DeviceBrand.Soundcore;
+
+            if (n.Contains("airpods") || n.Contains("apple") || n.Contains("beats") ||
+                n.Contains("powerbeats") || n.Contains("studio buds") ||
+                n.Contains("magic mouse") || n.Contains("magic keyboard") || n.Contains("magic trackpad"))
+                return DeviceBrand.Apple;
+
+            if (n.Contains("sony") || n.Contains("wh-1000") || n.Contains("wf-1000") ||
+                n.Contains("wh-ch") || n.Contains("wf-c") || n.Contains("linkbuds") ||
+                n.Contains("ult wear") || n.Contains("dualsense") || n.Contains("dualshock") || n.Contains("srs-"))
+                return DeviceBrand.Sony;
+
+            if (n.Contains("samsung") || n.Contains("galaxy buds") || n.Contains("galaxy watch") || n.Contains("galaxy "))
+                return DeviceBrand.Samsung;
+
+            if (n.Contains("jbl") || n.Contains("quantum ") || n.Contains("soundbar") && n.Contains("jbl") ||
+                n.StartsWith("tune ") || n.StartsWith("flip ") || n.StartsWith("charge ") || n.StartsWith("pulse "))
+                return DeviceBrand.JBL;
+
+            if (n.Contains("bose") || n.Contains("quietcomfort") || n.Contains("soundlink") ||
+                n.Contains("qc35") || n.Contains("qc45") || n.Contains("qc ultra"))
+                return DeviceBrand.Bose;
+
+            if (n.Contains("sennheiser") || n.Contains("momentum") || n.Contains("accentum") ||
+                n.Contains("hd 450") || n.Contains("cx true") || n.Contains("cx plus"))
+                return DeviceBrand.Sennheiser;
+
+            if (n.Contains("logitech") || n.StartsWith("logi ") || n.Contains(" logi ") ||
+                n.Contains("mx master") || n.Contains("mx anywhere") || n.Contains("mx keys") ||
+                n.Contains("mx vertical") || n.Contains("pebble") || n.Contains("k380") ||
+                n.Contains("k580") || n.Contains("g pro") || n.Contains("g304") ||
+                n.Contains("g305") || n.Contains("g502") || n.Contains("g733"))
+                return DeviceBrand.Logitech;
+
+            if (n.Contains("ugreen") || n.Contains("hitune"))
+                return DeviceBrand.UGREEN;
+
+            if (n.Contains("xiaomi") || n.Contains("redmi") || n.Contains("poco") ||
+                n.Contains("mi true") || n.Contains("mi buds"))
+                return DeviceBrand.Xiaomi;
+
+            return DeviceBrand.Unknown;
         }
 
         public static DeviceCategory DetectCategory(uint cod, string name, string protocol)

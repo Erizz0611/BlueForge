@@ -74,6 +74,18 @@
 
     <sys:String x:Key="LabelDisplayName">Tên hiển thị</sys:String>
     <sys:String x:Key="LabelCategory">Phân loại</sys:String>
+    <sys:String x:Key="LabelBrand">Hãng</sys:String>
+    <sys:String x:Key="ToggleAdvancedBrand">Cài đặt nâng cao</sys:String>
+    <sys:String x:Key="BrandAutoPrefix">Tự động ({0})</sys:String>
+    <sys:String x:Key="BrandUnknown">Chưa rõ</sys:String>
+    <sys:String x:Key="SoundcoreSectionTitle">Điều khiển Soundcore</sys:String>
+    <sys:String x:Key="ModeAnc">Chống ồn</sys:String>
+    <sys:String x:Key="ModeTransparency">Xuyên âm</sys:String>
+    <sys:String x:Key="ModeNormal">Bình thường</sys:String>
+    <sys:String x:Key="SoundcoreConnectHint">Kết nối tai nghe để chỉnh chống ồn / xuyên âm.</sys:String>
+    <sys:String x:Key="SoundcoreSyncing">Đang đọc trạng thái...</sys:String>
+    <sys:String x:Key="MsgSoundcoreApplied">Đã chuyển sang chế độ {0}.</sys:String>
+    <sys:String x:Key="MsgSoundcoreFailed">Không gửi được lệnh tới Soundcore: {0}</sys:String>
     <sys:String x:Key="LabelNote">Ghi chú cá nhân</sys:String>
     <sys:String x:Key="BtnSave">Lưu thay đổi</sys:String>
     <sys:String x:Key="BtnRestoreOriginal">Khôi phục tên gốc</sys:String>

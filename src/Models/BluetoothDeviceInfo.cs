@@ -15,6 +15,8 @@ namespace BlueForge.Models
         private int? _batteryPercent;
         private DeviceCategory _detectedCategory = DeviceCategory.Other;
         private DeviceCategory _userCategory = DeviceCategory.Auto;
+        private DeviceBrand _detectedBrand = DeviceBrand.Unknown;
+        private DeviceBrand? _userBrand;
         private bool _hasPendingRestart;
         private bool _hasRegistryName;
 
@@ -197,6 +199,42 @@ namespace BlueForge.Models
             get
             {
                 return _userCategory != DeviceCategory.Auto ? _userCategory : _detectedCategory;
+            }
+        }
+
+        public DeviceBrand DetectedBrand
+        {
+            get { return _detectedBrand; }
+            set
+            {
+                if (_detectedBrand != value)
+                {
+                    _detectedBrand = value;
+                    Raise("DetectedBrand");
+                    Raise("EffectiveBrand");
+                }
+            }
+        }
+
+        public DeviceBrand? UserBrand
+        {
+            get { return _userBrand; }
+            set
+            {
+                if (_userBrand != value)
+                {
+                    _userBrand = value;
+                    Raise("UserBrand");
+                    Raise("EffectiveBrand");
+                }
+            }
+        }
+
+        public DeviceBrand EffectiveBrand
+        {
+            get
+            {
+                return _userBrand.HasValue ? _userBrand.Value : _detectedBrand;
             }
         }
 

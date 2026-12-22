@@ -74,6 +74,18 @@
 
     <sys:String x:Key="LabelDisplayName">Display name</sys:String>
     <sys:String x:Key="LabelCategory">Category</sys:String>
+    <sys:String x:Key="LabelBrand">Brand</sys:String>
+    <sys:String x:Key="ToggleAdvancedBrand">Advanced</sys:String>
+    <sys:String x:Key="BrandAutoPrefix">Auto ({0})</sys:String>
+    <sys:String x:Key="BrandUnknown">Unknown</sys:String>
+    <sys:String x:Key="SoundcoreSectionTitle">Soundcore controls</sys:String>
+    <sys:String x:Key="ModeAnc">ANC</sys:String>
+    <sys:String x:Key="ModeTransparency">Transparency</sys:String>
+    <sys:String x:Key="ModeNormal">Normal</sys:String>
+    <sys:String x:Key="SoundcoreConnectHint">Connect earbuds to control ANC / transparency.</sys:String>
+    <sys:String x:Key="SoundcoreSyncing">Reading state...</sys:String>
+    <sys:String x:Key="MsgSoundcoreApplied">Switched to {0} mode.</sys:String>
+    <sys:String x:Key="MsgSoundcoreFailed">Could not reach Soundcore device: {0}</sys:String>
     <sys:String x:Key="LabelNote">Personal note</sys:String>
     <sys:String x:Key="BtnSave">Save changes</sys:String>
     <sys:String x:Key="BtnRestoreOriginal">Restore original</sys:String>

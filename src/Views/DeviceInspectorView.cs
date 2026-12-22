@@ -28,12 +28,25 @@ namespace BlueForge.Views
         private readonly TextBlock _connectBtnText;
         private readonly Button _removeBtn;
 
+        // Soundcore ANC / Transparency / Normal card
+        private readonly Border _soundcoreCard;
+        private readonly TextBlock _lblSoundcoreTitle;
+        private readonly TextBlock _soundcoreStatusText;
+        private readonly Button _scAncBtn;
+        private readonly Button _scTransBtn;
+        private readonly Button _scNormalBtn;
+        private readonly TextBlock _soundcoreHint;
+        private SoundcoreAmbientMode? _currentSoundcoreMode;
+        private bool _soundcoreBusy;
+
         private readonly TextBox _nameBox;
         private readonly TextBlock _originalHint;
         private readonly TextBlock _reapplyHint;
         private readonly TextBlock _pendingHint;
         private readonly TextBlock _bleLockHint;
         private readonly ComboBox _categoryBox;
+        private readonly ComboBox _brandBox;
+        private readonly CheckBox _advancedBrandToggle;
         private readonly TextBox _noteBox;
         private readonly Button _saveBtn;
         private readonly Button _restoreBtn;
@@ -48,16 +61,19 @@ namespace BlueForge.Views
         private readonly TextBlock _lblProtocol;
         private readonly TextBlock _lblDisplayName;
         private readonly TextBlock _lblCategory;
+        private readonly TextBlock _lblBrand;
         private readonly TextBlock _lblNote;
 
         private BluetoothDeviceInfo _device;
         private readonly DispatcherTimer _copyTimer;
         private bool _suppressBinding;
 
-        public event Action<BluetoothDeviceInfo, string, DeviceCategory, string> SaveRequested;
+        public event Action<BluetoothDeviceInfo, string, DeviceCategory, DeviceBrand?, string> SaveRequested;
         public event Action<BluetoothDeviceInfo> RestoreRequested;
         public event Action<BluetoothDeviceInfo, bool> ToggleConnectRequested;
         public event Action<BluetoothDeviceInfo> RemoveRequested;
+        public event Action<BluetoothDeviceInfo, SoundcoreAmbientMode> SoundcoreModeRequested;
+        public event Action<bool> AdvancedBrandToggled;
 
         public DeviceInspectorView()
         {
@@ -286,6 +302,63 @@ namespace BlueForge.Views
             actionRow.Children.Add(_removeBtn);
             content.Children.Add(actionRow);
 
+            // Soundcore Controls card (visible only when EffectiveBrand == Soundcore)
+            _soundcoreCard = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 9, 12, 9),
+                Margin = new Thickness(0, 0, 0, 12),
+                Visibility = Visibility.Collapsed
+            };
+            _soundcoreCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            _soundcoreCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+
+            var scStack = new StackPanel();
+            var scHeader = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            scHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            scHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            _lblSoundcoreTitle = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            _lblSoundcoreTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
+            _soundcoreStatusText = new TextBlock { FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+            _soundcoreStatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+            Grid.SetColumn(_soundcoreStatusText, 1);
+            scHeader.Children.Add(_lblSoundcoreTitle);
+            scHeader.Children.Add(_soundcoreStatusText);
+
+            var scModes = new Grid();
+            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
+            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
+            scModes.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            _scAncBtn = CreateSoundcoreModeBtn(SoundcoreAmbientMode.NoiseCanceling);
+            _scTransBtn = CreateSoundcoreModeBtn(SoundcoreAmbientMode.Transparency);
+            _scNormalBtn = CreateSoundcoreModeBtn(SoundcoreAmbientMode.Normal);
+            Grid.SetColumn(_scAncBtn, 0);
+            Grid.SetColumn(_scTransBtn, 2);
+            Grid.SetColumn(_scNormalBtn, 4);
+            scModes.Children.Add(_scAncBtn);
+            scModes.Children.Add(_scTransBtn);
+            scModes.Children.Add(_scNormalBtn);
+
+            _soundcoreHint = new TextBlock
+            {
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 6, 0, 0),
+                Visibility = Visibility.Collapsed
+            };
+            _soundcoreHint.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
+
+            scStack.Children.Add(scHeader);
+            scStack.Children.Add(scModes);
+            scStack.Children.Add(_soundcoreHint);
+            _soundcoreCard.Child = scStack;
+            content.Children.Add(_soundcoreCard);
+
             // Hairline divider
             var divider = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 12) };
             divider.SetResourceReference(Border.BackgroundProperty, "RuleBrush");
@@ -314,25 +387,57 @@ namespace BlueForge.Views
             _bleLockHint.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
             content.Children.Add(_bleLockHint);
 
-            // Category dropdown
+            // Category dropdown (full width so Vietnamese labels never truncate)
             _lblCategory = CreateFormLabel();
-            _lblCategory.Margin = new Thickness(0, 9, 0, 0);
-            _categoryBox = new ComboBox { Margin = new Thickness(0, 5, 0, 0) };
+            _lblCategory.Margin = new Thickness(0, 8, 0, 0);
+            _categoryBox = new ComboBox { Margin = new Thickness(0, 4, 0, 0) };
             _categoryBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatComboBoxStyle");
             content.Children.Add(_lblCategory);
             content.Children.Add(_categoryBox);
 
+            // Brand label row with compact Advanced toggle on the right + full-width Brand ComboBox
+            var brandHeader = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+            brandHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            brandHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            _lblBrand = CreateFormLabel();
+            _lblBrand.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(_lblBrand, 0);
+
+            _advancedBrandToggle = new CheckBox
+            {
+                IsChecked = false,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            _advancedBrandToggle.SetResourceReference(FrameworkElement.StyleProperty, "CompactToggleSwitchStyle");
+            _advancedBrandToggle.Checked += (s, e) => OnAdvancedBrandToggleChanged(true);
+            _advancedBrandToggle.Unchecked += (s, e) => OnAdvancedBrandToggleChanged(false);
+            Grid.SetColumn(_advancedBrandToggle, 1);
+
+            brandHeader.Children.Add(_lblBrand);
+            brandHeader.Children.Add(_advancedBrandToggle);
+            content.Children.Add(brandHeader);
+
+            _brandBox = new ComboBox { Margin = new Thickness(0, 4, 0, 0), IsEnabled = false };
+            _brandBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatComboBoxStyle");
+            _brandBox.SelectionChanged += (s, e) =>
+            {
+                if (_suppressBinding || _device == null) return;
+                UpdateSoundcoreCardVisibility(GetEffectivePreviewBrand());
+            };
+            content.Children.Add(_brandBox);
+
             // Note box
             _lblNote = CreateFormLabel();
-            _lblNote.Margin = new Thickness(0, 9, 0, 0);
+            _lblNote.Margin = new Thickness(0, 8, 0, 0);
             _noteBox = new TextBox
             {
-                Height = 50,
-                Padding = new Thickness(10, 7, 10, 7),
+                Height = 44,
+                Padding = new Thickness(10, 6, 10, 6),
                 AcceptsReturn = true,
                 TextWrapping = TextWrapping.Wrap,
                 VerticalContentAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 5, 0, 12)
+                Margin = new Thickness(0, 4, 0, 10)
             };
             _noteBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatTextBoxStyle");
             content.Children.Add(_lblNote);
@@ -391,8 +496,31 @@ namespace BlueForge.Views
                 string noteVal = (_noteBox.Text ?? string.Empty).Trim();
                 return !string.Equals(nameVal, _device.CurrentName ?? string.Empty, StringComparison.Ordinal)
                     || !string.Equals(noteVal, _device.Note ?? string.Empty, StringComparison.Ordinal)
-                    || GetSelectedCategory() != _device.UserCategory;
+                    || GetSelectedCategory() != _device.UserCategory
+                    || GetSelectedUserBrand() != _device.UserBrand;
             }
+        }
+
+        public void SetAdvancedBrandEnabled(bool enabled)
+        {
+            _suppressBinding = true;
+            try
+            {
+                _advancedBrandToggle.IsChecked = enabled;
+                _brandBox.IsEnabled = enabled;
+            }
+            finally
+            {
+                _suppressBinding = false;
+            }
+        }
+
+        public void SetSoundcoreModeState(SoundcoreAmbientMode? mode, bool busy)
+        {
+            _currentSoundcoreMode = mode;
+            _soundcoreBusy = busy;
+            _soundcoreStatusText.Text = busy ? LocalizationService.Get("SoundcoreSyncing") : string.Empty;
+            UpdateSoundcoreButtons();
         }
 
         public void UpdateLiveMetadata(BluetoothDeviceInfo device)
@@ -412,6 +540,7 @@ namespace BlueForge.Views
             _pendingHint.Visibility = device.HasPendingRestart ? Visibility.Visible : Visibility.Collapsed;
             bool isBle = string.Equals(device.Protocol, "BLE", StringComparison.OrdinalIgnoreCase);
             _restoreBtn.IsEnabled = !isBle && device.IsRenamed;
+            UpdateSoundcoreCardVisibility(device.EffectiveBrand);
         }
 
         public void SetDevice(BluetoothDeviceInfo device, bool clearFeedback = true)
@@ -464,6 +593,9 @@ namespace BlueForge.Views
                 _nameBox.Opacity = isBle ? 0.68 : 1.0;
                 _noteBox.Text = device.Note;
                 SelectCategoryInCombo(device.UserCategory);
+                RebuildBrandItems(device.DetectedBrand, device.UserBrand);
+                _brandBox.IsEnabled = _advancedBrandToggle.IsChecked == true;
+                UpdateSoundcoreCardVisibility(device.EffectiveBrand);
 
                 _bleLockHint.Text = LocalizationService.Get("HintBleRenameLocked");
                 _bleLockHint.Visibility = isBle ? Visibility.Visible : Visibility.Collapsed;
@@ -551,7 +683,15 @@ namespace BlueForge.Views
             _removeBtn.Content = LocalizationService.Get("BtnRemove");
             _lblDisplayName.Text = LocalizationService.Get("LabelDisplayName");
             _lblCategory.Text = LocalizationService.Get("LabelCategory");
+            _lblBrand.Text = LocalizationService.Get("LabelBrand");
+            _advancedBrandToggle.Content = LocalizationService.Get("ToggleAdvancedBrand");
             _lblNote.Text = LocalizationService.Get("LabelNote");
+            _lblSoundcoreTitle.Text = LocalizationService.Get("SoundcoreSectionTitle");
+            _scAncBtn.Content = LocalizationService.Get("ModeAnc");
+            _scTransBtn.Content = LocalizationService.Get("ModeTransparency");
+            _scNormalBtn.Content = LocalizationService.Get("ModeNormal");
+            _soundcoreHint.Text = LocalizationService.Get("SoundcoreConnectHint");
+            _soundcoreStatusText.Text = _soundcoreBusy ? LocalizationService.Get("SoundcoreSyncing") : string.Empty;
             _saveBtn.Content = LocalizationService.Get("BtnSave");
             _restoreBtn.Content = LocalizationService.Get("BtnRestoreOriginal");
             _bleLockHint.Text = LocalizationService.Get("HintBleRenameLocked");
@@ -567,6 +707,10 @@ namespace BlueForge.Views
                 });
             }
             SelectCategoryInCombo(_device != null ? _device.UserCategory : selectedCat);
+
+            RebuildBrandItems(
+                _device != null ? _device.DetectedBrand : DeviceBrand.Unknown,
+                _device != null ? _device.UserBrand : GetSelectedUserBrand());
 
             if (_device != null)
                 SetDevice(_device, false);
@@ -616,6 +760,7 @@ namespace BlueForge.Views
             string name = isBle ? _device.CurrentName : (_nameBox.Text ?? string.Empty).Trim();
             string note = (_noteBox.Text ?? string.Empty).Trim();
             DeviceCategory cat = GetSelectedCategory();
+            DeviceBrand? userBrand = GetSelectedUserBrand();
 
             if (!isBle && string.IsNullOrEmpty(name) && _device.Status != DeviceConnectionStatus.Ghost)
             {
@@ -624,7 +769,136 @@ namespace BlueForge.Views
             }
 
             if (SaveRequested != null)
-                SaveRequested(_device, name, cat, note);
+                SaveRequested(_device, name, cat, userBrand, note);
+        }
+
+        private void OnAdvancedBrandToggleChanged(bool enabled)
+        {
+            _brandBox.IsEnabled = enabled;
+            if (!_suppressBinding && AdvancedBrandToggled != null)
+                AdvancedBrandToggled(enabled);
+        }
+
+        private Button CreateSoundcoreModeBtn(SoundcoreAmbientMode mode)
+        {
+            var btn = new Button();
+            btn.SetResourceReference(FrameworkElement.StyleProperty, "ModeSegmentButtonStyle");
+            btn.Click += (s, e) =>
+            {
+                if (_device != null && !_soundcoreBusy && SoundcoreModeRequested != null)
+                    SoundcoreModeRequested(_device, mode);
+            };
+            return btn;
+        }
+
+        private void UpdateSoundcoreCardVisibility(DeviceBrand effectiveBrand)
+        {
+            bool show = effectiveBrand == DeviceBrand.Soundcore;
+            _soundcoreCard.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show)
+                UpdateSoundcoreButtons();
+        }
+
+        private void UpdateSoundcoreButtons()
+        {
+            bool connected = _device != null && _device.Status == DeviceConnectionStatus.Connected;
+            bool canClick = connected && !_soundcoreBusy;
+            _scAncBtn.IsEnabled = canClick;
+            _scTransBtn.IsEnabled = canClick;
+            _scNormalBtn.IsEnabled = canClick;
+
+            _scAncBtn.Tag = _currentSoundcoreMode == SoundcoreAmbientMode.NoiseCanceling ? "Active" : "Inactive";
+            _scTransBtn.Tag = _currentSoundcoreMode == SoundcoreAmbientMode.Transparency ? "Active" : "Inactive";
+            _scNormalBtn.Tag = _currentSoundcoreMode == SoundcoreAmbientMode.Normal ? "Active" : "Inactive";
+
+            _soundcoreHint.Text = LocalizationService.Get("SoundcoreConnectHint");
+            _soundcoreHint.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void RebuildBrandItems(DeviceBrand detectedBrand, DeviceBrand? userBrand)
+        {
+            bool prevSuppress = _suppressBinding;
+            _suppressBinding = true;
+            try
+            {
+                _brandBox.Items.Clear();
+                string autoLabel = LocalizationService.Format("BrandAutoPrefix", GetBrandDisplayName(detectedBrand));
+                _brandBox.Items.Add(new ComboBoxItem { Tag = null, Content = autoLabel });
+
+                foreach (DeviceBrand b in Enum.GetValues(typeof(DeviceBrand)))
+                {
+                    if (b == DeviceBrand.Unknown) continue;
+                    _brandBox.Items.Add(new ComboBoxItem { Tag = b, Content = GetBrandDisplayName(b) });
+                }
+                _brandBox.Items.Add(new ComboBoxItem { Tag = DeviceBrand.Unknown, Content = GetBrandDisplayName(DeviceBrand.Unknown) });
+
+                if (!userBrand.HasValue)
+                {
+                    _brandBox.SelectedIndex = 0;
+                }
+                else
+                {
+                    bool found = false;
+                    for (int i = 1; i < _brandBox.Items.Count; i++)
+                    {
+                        var it = _brandBox.Items[i] as ComboBoxItem;
+                        if (it != null && it.Tag is DeviceBrand && (DeviceBrand)it.Tag == userBrand.Value)
+                        {
+                            _brandBox.SelectedIndex = i;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) _brandBox.SelectedIndex = 0;
+                }
+            }
+            finally
+            {
+                _suppressBinding = prevSuppress;
+            }
+        }
+
+        private DeviceBrand? GetSelectedUserBrand()
+        {
+            var item = _brandBox.SelectedItem as ComboBoxItem;
+            if (item != null && item.Tag is DeviceBrand)
+                return (DeviceBrand)item.Tag;
+            return null;
+        }
+
+        private DeviceBrand GetEffectivePreviewBrand()
+        {
+            var user = GetSelectedUserBrand();
+            if (user.HasValue) return user.Value;
+            return _device != null ? _device.DetectedBrand : DeviceBrand.Unknown;
+        }
+
+        public static string GetBrandDisplayName(DeviceBrand brand)
+        {
+            switch (brand)
+            {
+                case DeviceBrand.Soundcore: return "Soundcore";
+                case DeviceBrand.Apple: return "Apple";
+                case DeviceBrand.Sony: return "Sony";
+                case DeviceBrand.Samsung: return "Samsung";
+                case DeviceBrand.JBL: return "JBL";
+                case DeviceBrand.Bose: return "Bose";
+                case DeviceBrand.Sennheiser: return "Sennheiser";
+                case DeviceBrand.Logitech: return "Logitech";
+                case DeviceBrand.UGREEN: return "UGREEN";
+                case DeviceBrand.Xiaomi: return "Xiaomi / Redmi";
+                default: return LocalizationService.Get("BrandUnknown");
+            }
+        }
+
+        public static string GetSoundcoreModeDisplayName(SoundcoreAmbientMode mode)
+        {
+            switch (mode)
+            {
+                case SoundcoreAmbientMode.NoiseCanceling: return LocalizationService.Get("ModeAnc");
+                case SoundcoreAmbientMode.Transparency: return LocalizationService.Get("ModeTransparency");
+                default: return LocalizationService.Get("ModeNormal");
+            }
         }
 
         private void OnCopyMacClick(object sender, RoutedEventArgs e)

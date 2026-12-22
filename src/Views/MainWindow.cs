@@ -29,11 +29,14 @@ namespace BlueForge.Views
     {
         private readonly ConfigService _configService;
         private readonly BluetoothService _btService;
+        private readonly SoundcoreService _soundcoreService;
         private readonly ThemeService _themeService;
         private readonly LocalizationService _locService;
         private readonly UpdateService _updateService;
         private readonly AppConfig _config;
         private readonly string _appVersion;
+        private CancellationTokenSource _soundcoreStateCts;
+        private string _lastSyncedSoundcoreMac;
 
         private const int WM_DEVICECHANGE = 0x0219;
 
@@ -106,6 +109,7 @@ namespace BlueForge.Views
         {
             _configService = configService;
             _btService = btService;
+            _soundcoreService = new SoundcoreService();
             _themeService = themeService;
             _locService = locService;
             _updateService = updateService;
@@ -159,6 +163,11 @@ namespace BlueForge.Views
             {
                 _autoRefreshTimer.Stop();
                 _deviceChangeDebounceTimer.Stop();
+                if (_soundcoreStateCts != null)
+                {
+                    _soundcoreStateCts.Cancel();
+                    _soundcoreStateCts = null;
+                }
                 if (_hwndSource != null)
                 {
                     _hwndSource.RemoveHook(WndProc);
@@ -273,10 +282,17 @@ namespace BlueForge.Views
             workspace.Children.Add(listPane);
 
             _inspector = new DeviceInspectorView();
+            _inspector.SetAdvancedBrandEnabled(_config.AdvancedBrandEdit == true);
             _inspector.SaveRequested += OnInspectorSave;
             _inspector.RestoreRequested += OnInspectorRestore;
             _inspector.ToggleConnectRequested += OnInspectorToggleConnect;
             _inspector.RemoveRequested += OnInspectorRemove;
+            _inspector.SoundcoreModeRequested += OnSoundcoreModeRequested;
+            _inspector.AdvancedBrandToggled += enabled =>
+            {
+                _config.AdvancedBrandEdit = enabled;
+                _configService.Save(_config);
+            };
             Grid.SetColumn(_inspector, 1);
             workspace.Children.Add(_inspector);
 
@@ -627,13 +643,14 @@ namespace BlueForge.Views
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Column header
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Rows
 
-            // Title row
-            var titleRow = new Grid { Margin = new Thickness(20, 18, 20, 14) };
-            titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            // Title row + slim filter bar (never overlaps summary even when Restore All is visible)
+            var titleWrap = new StackPanel { Margin = new Thickness(20, 16, 20, 10) };
+            var topTitleGrid = new Grid();
+            topTitleGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topTitleGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var titleStack = new StackPanel();
-            _pageTitleText = new TextBlock { FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 3) };
+            _pageTitleText = new TextBlock { FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 2) };
             _pageTitleText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
             _summaryText = new TextBlock { FontSize = 12.5 };
             _summaryText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
@@ -641,24 +658,30 @@ namespace BlueForge.Views
             titleStack.Children.Add(_summaryText);
             Grid.SetColumn(titleStack, 0);
 
-            var filterStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(filterStack, 1);
+            _restoreAllBtn = new Button { Height = 28, Padding = new Thickness(10, 0, 10, 0), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            _restoreAllBtn.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
+            _restoreAllBtn.Click += OnRestoreAllClick;
+            Grid.SetColumn(_restoreAllBtn, 1);
+
+            topTitleGrid.Children.Add(titleStack);
+            topTitleGrid.Children.Add(_restoreAllBtn);
+
+            var filterBar = new Grid { Margin = new Thickness(0, 10, 0, 0) };
+            filterBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            filterBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             _hideGhostsToggle = new CheckBox
             {
-                Margin = new Thickness(0, 0, 12, 0),
+                HorizontalAlignment = HorizontalAlignment.Left,
                 VerticalAlignment = VerticalAlignment.Center,
                 IsChecked = _config.HideGhosts ?? true
             };
             _hideGhostsToggle.SetResourceReference(FrameworkElement.StyleProperty, "CompactToggleSwitchStyle");
             _hideGhostsToggle.Checked += (s, e) => OnHideGhostsToggled(true);
             _hideGhostsToggle.Unchecked += (s, e) => OnHideGhostsToggled(false);
+            Grid.SetColumn(_hideGhostsToggle, 0);
 
-            _restoreAllBtn = new Button { Height = 30, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 0, 8, 0), FontSize = 12, Visibility = Visibility.Collapsed };
-            _restoreAllBtn.SetResourceReference(FrameworkElement.StyleProperty, "SecondaryButtonStyle");
-            _restoreAllBtn.Click += OnRestoreAllClick;
-
-            _categoryFilterBox = new ComboBox { Width = 148, Height = 30 };
+            _categoryFilterBox = new ComboBox { Width = 152, Height = 29 };
             _categoryFilterBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatComboBoxStyle");
             _categoryFilterBox.SelectionChanged += (s, e) =>
             {
@@ -670,13 +693,14 @@ namespace BlueForge.Views
                     ApplyFilterAndRender();
                 }
             };
+            Grid.SetColumn(_categoryFilterBox, 1);
 
-            filterStack.Children.Add(_hideGhostsToggle);
-            filterStack.Children.Add(_restoreAllBtn);
-            filterStack.Children.Add(_categoryFilterBox);
-            titleRow.Children.Add(titleStack);
-            titleRow.Children.Add(filterStack);
-            Grid.SetRow(titleRow, 0);
+            filterBar.Children.Add(_hideGhostsToggle);
+            filterBar.Children.Add(_categoryFilterBox);
+
+            titleWrap.Children.Add(topTitleGrid);
+            titleWrap.Children.Add(filterBar);
+            Grid.SetRow(titleWrap, 0);
 
             // Column Header (12px sentence-case, muted, NO fill band, 1px bottom border)
             var headerBorder = new Border
@@ -723,6 +747,7 @@ namespace BlueForge.Views
                 var item = _deviceList.SelectedItem as ListBoxItem;
                 var dev = item != null ? item.Tag as BluetoothDeviceInfo : null;
                 _inspector.SetDevice(dev);
+                MaybeSyncSoundcoreState(dev);
             };
 
             _emptyStatePanel = new StackPanel
@@ -742,7 +767,7 @@ namespace BlueForge.Views
             listHost.Children.Add(_deviceList);
             listHost.Children.Add(_emptyStatePanel);
 
-            grid.Children.Add(titleRow);
+            grid.Children.Add(titleWrap);
             grid.Children.Add(headerBorder);
             grid.Children.Add(listHost);
             return grid;
@@ -1009,6 +1034,7 @@ namespace BlueForge.Views
                     _inspector.UpdateLiveMetadata(selDev);
                 else
                     _inspector.SetDevice(selDev, false);
+                MaybeSyncSoundcoreState(selDev);
             }
             else if (list.Count == 0 || _deviceList.SelectedItem == null)
             {
@@ -1031,7 +1057,9 @@ namespace BlueForge.Views
             Grid.SetColumn(icon, 0);
 
             var textStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var nameLine = new StackPanel { Orientation = Orientation.Horizontal };
+            var nameLine = new Grid();
+            nameLine.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            nameLine.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             string displayName = string.IsNullOrEmpty(dev.CurrentName)
                 ? LocalizationService.Get("UnnamedDevice")
@@ -1045,12 +1073,14 @@ namespace BlueForge.Views
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
             nameTb.SetResourceReference(TextBlock.ForegroundProperty, dev.Status == DeviceConnectionStatus.Ghost ? "TextMutedBrush" : "TextPrimaryBrush");
+            Grid.SetColumn(nameTb, 0);
             nameLine.Children.Add(nameTb);
 
             if (dev.HasPendingRestart)
             {
                 var dot = new Ellipse { Width = 6, Height = 6, Margin = new Thickness(6, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                 dot.SetResourceReference(Shape.FillProperty, "WarningDotBrush");
+                Grid.SetColumn(dot, 1);
                 nameLine.Children.Add(dot);
             }
             textStack.Children.Add(nameLine);
@@ -1185,12 +1215,12 @@ namespace BlueForge.Views
 
         // --- Actions ---
 
-        private void OnInspectorSave(BluetoothDeviceInfo device, string newName, DeviceCategory userCategory, string note)
+        private void OnInspectorSave(BluetoothDeviceInfo device, string newName, DeviceCategory userCategory, DeviceBrand? userBrand, string note)
         {
             try
             {
                 bool nameChanged;
-                _btService.SaveDeviceChanges(device, newName, userCategory, note, _config, _pendingRestartMacs, out nameChanged);
+                _btService.SaveDeviceChanges(device, newName, userCategory, userBrand, note, _config, _pendingRestartMacs, out nameChanged);
                 _configService.Save(_config);
                 UpdateCounts();
                 UpdatePendingBar();
@@ -1202,6 +1232,72 @@ namespace BlueForge.Views
             catch (Exception ex)
             {
                 _inspector.ShowFeedback(LocalizationService.Format("MsgSaveFailed", ex.Message), "negative");
+            }
+        }
+
+        private async void MaybeSyncSoundcoreState(BluetoothDeviceInfo device)
+        {
+            if (device == null || device.EffectiveBrand != DeviceBrand.Soundcore || device.Status != DeviceConnectionStatus.Connected)
+            {
+                _lastSyncedSoundcoreMac = null;
+                if (_soundcoreStateCts != null)
+                {
+                    _soundcoreStateCts.Cancel();
+                    _soundcoreStateCts = null;
+                }
+                _inspector.SetSoundcoreModeState(null, false);
+                return;
+            }
+
+            if (string.Equals(_lastSyncedSoundcoreMac, device.MacAddress, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            _lastSyncedSoundcoreMac = device.MacAddress;
+            if (_soundcoreStateCts != null)
+                _soundcoreStateCts.Cancel();
+            var cts = new CancellationTokenSource();
+            _soundcoreStateCts = cts;
+
+            _inspector.SetSoundcoreModeState(null, true);
+            try
+            {
+                var state = await _soundcoreService.ReadStateAsync(device, cts.Token);
+                if (cts.IsCancellationRequested) return;
+                _inspector.SetSoundcoreModeState(state.CurrentMode, false);
+            }
+            catch
+            {
+                if (!cts.IsCancellationRequested)
+                    _inspector.SetSoundcoreModeState(null, false);
+            }
+        }
+
+        private async void OnSoundcoreModeRequested(BluetoothDeviceInfo device, SoundcoreAmbientMode mode)
+        {
+            if (device == null || _isBusy) return;
+            _isBusy = true;
+            _inspector.SetSoundcoreModeState(null, true);
+            try
+            {
+                var res = await _soundcoreService.SetAmbientModeAsync(device, mode);
+                if (res.Success)
+                {
+                    _inspector.SetSoundcoreModeState(mode, false);
+                    _inspector.ShowFeedback(
+                        LocalizationService.Format("MsgSoundcoreApplied", DeviceInspectorView.GetSoundcoreModeDisplayName(mode)),
+                        "positive");
+                }
+                else
+                {
+                    _inspector.SetSoundcoreModeState(null, false);
+                    _inspector.ShowFeedback(
+                        LocalizationService.Format(res.MessageKey, res.Detail),
+                        "negative");
+                }
+            }
+            finally
+            {
+                _isBusy = false;
             }
         }
 
