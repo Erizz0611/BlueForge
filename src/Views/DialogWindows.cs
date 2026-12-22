@@ -275,6 +275,7 @@ namespace BlueForge.Views
                 SnapsToDevicePixels = true
             };
             win.SetResourceReference(Window.BackgroundProperty, "SurfaceBrush");
+            win.SourceInitialized += (s, e) => ThemeService.ApplyWindowTitleBarTheme(win, ThemeService.CurrentIsDark);
             return win;
         }
     }

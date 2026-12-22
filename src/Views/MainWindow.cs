@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using BlueForge.Models;
 using BlueForge.Services;
 using Microsoft.Win32;
@@ -31,14 +35,22 @@ namespace BlueForge.Views
         private readonly AppConfig _config;
         private readonly string _appVersion;
 
+        private const int WM_DEVICECHANGE = 0x0219;
+
         private readonly HashSet<string> _pendingRestartMacs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private List<BluetoothDeviceInfo> _allDevices = new List<BluetoothDeviceInfo>();
         private ScanResult _lastScan = new ScanResult();
+        private string _lastScanFingerprint = string.Empty;
         private DeviceFilterTab _activeTab = DeviceFilterTab.All;
         private DeviceCategory _categoryFilter = DeviceCategory.Auto; // Auto means "All categories" in filter bar
         private bool _rebuildingCategoryFilter;
+        private bool _suppressSelectionChanged;
         private UpdateManifest _availableUpdate;
         private bool _isBusy;
+        private bool _isScanning;
+        private HwndSource _hwndSource;
+        private DispatcherTimer _autoRefreshTimer;
+        private DispatcherTimer _deviceChangeDebounceTimer;
 
         // UI references
         private Button _navAllBtn, _navConnBtn, _navRenamedBtn, _navGhostBtn;
@@ -119,8 +131,56 @@ namespace BlueForge.Views
             _locService.LanguageChanged += (s, e) => RefreshLocalizedTexts();
             _themeService.ThemeChanged += (s, e) => UpdateThemeIcon();
 
+            _deviceChangeDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+            _deviceChangeDebounceTimer.Tick += (s, e) =>
+            {
+                _deviceChangeDebounceTimer.Stop();
+                TriggerBackgroundScanAsync();
+            };
+
+            _autoRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            _autoRefreshTimer.Tick += (s, e) =>
+            {
+                if (IsVisible && WindowState != WindowState.Minimized && !_isBusy && !_isScanning)
+                    TriggerBackgroundScanAsync();
+            };
+
+            SourceInitialized += (s, e) =>
+            {
+                ThemeService.ApplyWindowTitleBarTheme(this, _themeService.IsDark);
+                IntPtr hwnd = new WindowInteropHelper(this).Handle;
+                _hwndSource = HwndSource.FromHwnd(hwnd);
+                if (_hwndSource != null)
+                    _hwndSource.AddHook(WndProc);
+            };
+
+            Closed += (s, e) =>
+            {
+                _autoRefreshTimer.Stop();
+                _deviceChangeDebounceTimer.Stop();
+                if (_hwndSource != null)
+                {
+                    _hwndSource.RemoveHook(WndProc);
+                    _hwndSource = null;
+                }
+            };
+
             RefreshDevices();
-            Loaded += (s, e) => CheckUpdatesInBackgroundAsync(true);
+            Loaded += (s, e) =>
+            {
+                _autoRefreshTimer.Start();
+                CheckUpdatesInBackgroundAsync(true);
+            };
+        }
+
+        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_DEVICECHANGE && !_isBusy)
+            {
+                _deviceChangeDebounceTimer.Stop();
+                _deviceChangeDebounceTimer.Start();
+            }
+            return IntPtr.Zero;
         }
 
         public void SetTheme(bool isDark, bool saveConfig = true)
@@ -625,6 +685,7 @@ namespace BlueForge.Views
             ScrollViewer.SetHorizontalScrollBarVisibility(_deviceList, ScrollBarVisibility.Disabled);
             _deviceList.SelectionChanged += (s, e) =>
             {
+                if (_suppressSelectionChanged) return;
                 var item = _deviceList.SelectedItem as ListBoxItem;
                 var dev = item != null ? item.Tag as BluetoothDeviceInfo : null;
                 _inspector.SetDevice(dev);
@@ -706,11 +767,65 @@ namespace BlueForge.Views
 
             _lastScan = _btService.ScanDevices(_config, _pendingRestartMacs);
             _allDevices = _lastScan.Devices;
+            _lastScanFingerprint = ComputeScanFingerprint(_lastScan);
 
             UpdateSystemNotice();
             UpdateCounts();
             UpdatePendingBar();
             ApplyFilterAndRender(selectMac);
+        }
+
+        private async void TriggerBackgroundScanAsync()
+        {
+            if (_isScanning || _isBusy) return;
+            _isScanning = true;
+            try
+            {
+                var pendingSnapshot = new HashSet<string>(_pendingRestartMacs, StringComparer.OrdinalIgnoreCase);
+                ScanResult scan = await Task.Run(() => _btService.ScanDevices(_config, pendingSnapshot));
+                string fp = ComputeScanFingerprint(scan);
+                if (string.Equals(fp, _lastScanFingerprint, StringComparison.Ordinal))
+                    return;
+
+                _lastScan = scan;
+                _allDevices = scan.Devices;
+                _lastScanFingerprint = fp;
+
+                var cur = _deviceList.SelectedItem as ListBoxItem;
+                var curDev = cur != null ? cur.Tag as BluetoothDeviceInfo : null;
+                string selectedMac = curDev != null ? curDev.MacAddress : null;
+                bool preserveForm = selectedMac != null && _inspector.HasUnsavedEdits;
+
+                UpdateSystemNotice();
+                UpdateCounts();
+                UpdatePendingBar();
+                ApplyFilterAndRender(selectedMac, preserveForm);
+            }
+            catch
+            {
+            }
+            finally
+            {
+                _isScanning = false;
+            }
+        }
+
+        private static string ComputeScanFingerprint(ScanResult scan)
+        {
+            var sb = new StringBuilder();
+            sb.Append(scan.BluetoothServiceRunning ? '1' : '0');
+            sb.Append('|').Append(scan.RadioCount);
+            sb.Append('|').Append(scan.Devices.Count);
+            foreach (var d in scan.Devices)
+            {
+                sb.Append(';').Append(d.MacAddress)
+                  .Append('|').Append(d.CurrentName)
+                  .Append('|').Append(d.Protocol)
+                  .Append('|').Append((int)d.Status)
+                  .Append('|').Append(d.BatteryPercent.HasValue ? d.BatteryPercent.Value.ToString() : "")
+                  .Append('|').Append(d.HasRegistryName ? '1' : '0');
+            }
+            return sb.ToString();
         }
 
         private void UpdateSystemNotice()
@@ -767,7 +882,7 @@ namespace BlueForge.Views
             _pendingBar.Visibility = Visibility.Visible;
         }
 
-        private void ApplyFilterAndRender(string selectMac = null)
+        private void ApplyFilterAndRender(string selectMac = null, bool preserveInspectorForm = false)
         {
             if (selectMac == null)
             {
@@ -807,35 +922,44 @@ namespace BlueForge.Views
             }
 
             var list = filtered.ToList();
-            _deviceList.Items.Clear();
-
             ListBoxItem toSelect = null;
-            foreach (var dev in list)
+
+            _suppressSelectionChanged = true;
+            try
             {
-                var item = new ListBoxItem
+                _deviceList.Items.Clear();
+                foreach (var dev in list)
                 {
-                    Tag = dev,
-                    Content = BuildDeviceRow(dev)
-                };
-                _deviceList.Items.Add(item);
-                if (selectMac != null && string.Equals(dev.MacAddress, selectMac, StringComparison.OrdinalIgnoreCase))
-                    toSelect = item;
+                    var item = new ListBoxItem
+                    {
+                        Tag = dev,
+                        Content = BuildDeviceRow(dev)
+                    };
+                    _deviceList.Items.Add(item);
+                    if (selectMac != null && string.Equals(dev.MacAddress, selectMac, StringComparison.OrdinalIgnoreCase))
+                        toSelect = item;
+                }
+
+                _emptyStatePanel.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                UpdateNavActiveStates();
+
+                if (toSelect != null)
+                    _deviceList.SelectedItem = toSelect;
+            }
+            finally
+            {
+                _suppressSelectionChanged = false;
             }
 
-            _emptyStatePanel.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            UpdateNavActiveStates();
-
-            // Also ensure inspector reflects the selected row even if SelectionChanged was suppressed
             if (toSelect != null)
             {
-                _deviceList.SelectedItem = toSelect;
-                _inspector.SetDevice(toSelect.Tag as BluetoothDeviceInfo, false);
+                var selDev = toSelect.Tag as BluetoothDeviceInfo;
+                if (preserveInspectorForm)
+                    _inspector.UpdateLiveMetadata(selDev);
+                else
+                    _inspector.SetDevice(selDev, false);
             }
-            else if (list.Count == 0)
-            {
-                _inspector.SetDevice(null);
-            }
-            else if (_deviceList.SelectedItem == null)
+            else if (list.Count == 0 || _deviceList.SelectedItem == null)
             {
                 _inspector.SetDevice(null);
             }
@@ -1418,6 +1542,7 @@ namespace BlueForge.Views
         private void UpdateThemeIcon()
         {
             _themeToggleBtn.Content = Icons.Create(_themeService.IsDark ? Icons.Sun : Icons.Moon, 14, "TextPrimaryBrush");
+            ThemeService.ApplyWindowTitleBarTheme(this, _themeService.IsDark);
         }
 
         private void UpdateLanguageToggleVisual()

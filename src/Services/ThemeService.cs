@@ -1,17 +1,45 @@
 using System;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Markup;
 
 namespace BlueForge.Services
 {
     public sealed class ThemeService
     {
+        private const int DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1 = 19;
+        private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
         private bool _isDark;
         public bool IsDark { get { return _isDark; } }
+        public static bool CurrentIsDark { get; private set; }
 
         public event EventHandler ThemeChanged;
+
+        public static void ApplyWindowTitleBarTheme(Window window, bool isDark)
+        {
+            if (window == null) return;
+            try
+            {
+                var helper = new WindowInteropHelper(window);
+                IntPtr hwnd = helper.Handle;
+                if (hwnd == IntPtr.Zero) return;
+
+                int useDark = isDark ? 1 : 0;
+                int hr = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
+                if (hr != 0)
+                    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_BEFORE_20H1, ref useDark, sizeof(int));
+            }
+            catch
+            {
+            }
+        }
 
         public void Initialize(string themeSetting)
         {
@@ -40,6 +68,7 @@ namespace BlueForge.Services
         private void ApplyThemeAndStyles(bool isDark)
         {
             _isDark = isDark;
+            CurrentIsDark = isDark;
             var app = Application.Current;
             if (app == null) return;
 

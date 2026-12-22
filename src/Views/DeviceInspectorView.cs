@@ -114,10 +114,10 @@ namespace BlueForge.Views
                 Visibility = Visibility.Collapsed
             };
 
-            var content = new StackPanel { Margin = new Thickness(20, 18, 20, 20) };
+            var content = new StackPanel { Margin = new Thickness(18, 14, 18, 14) };
 
             // Header
-            var headerRow = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+            var headerRow = new Grid { Margin = new Thickness(0, 0, 0, 10) };
             headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -176,8 +176,8 @@ namespace BlueForge.Views
             {
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(12, 8, 12, 8),
-                Margin = new Thickness(0, 0, 0, 12)
+                Padding = new Thickness(12, 6, 12, 6),
+                Margin = new Thickness(0, 0, 0, 10)
             };
             metaCard.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
             metaCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -253,7 +253,7 @@ namespace BlueForge.Views
             content.Children.Add(metaCard);
 
             // Quick actions: Connect/Disconnect + Remove
-            var actionRow = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            var actionRow = new Grid { Margin = new Thickness(0, 0, 0, 12) };
             actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
             actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -286,7 +286,7 @@ namespace BlueForge.Views
             content.Children.Add(actionRow);
 
             // Hairline divider
-            var divider = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 16) };
+            var divider = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 12) };
             divider.SetResourceReference(Border.BackgroundProperty, "RuleBrush");
             content.Children.Add(divider);
 
@@ -311,23 +311,23 @@ namespace BlueForge.Views
 
             // Category dropdown
             _lblCategory = CreateFormLabel();
-            _lblCategory.Margin = new Thickness(0, 12, 0, 0);
-            _categoryBox = new ComboBox { Margin = new Thickness(0, 6, 0, 0) };
+            _lblCategory.Margin = new Thickness(0, 9, 0, 0);
+            _categoryBox = new ComboBox { Margin = new Thickness(0, 5, 0, 0) };
             _categoryBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatComboBoxStyle");
             content.Children.Add(_lblCategory);
             content.Children.Add(_categoryBox);
 
             // Note box
             _lblNote = CreateFormLabel();
-            _lblNote.Margin = new Thickness(0, 12, 0, 0);
+            _lblNote.Margin = new Thickness(0, 9, 0, 0);
             _noteBox = new TextBox
             {
-                Height = 64,
-                Padding = new Thickness(10, 8, 10, 8),
+                Height = 50,
+                Padding = new Thickness(10, 7, 10, 7),
                 AcceptsReturn = true,
                 TextWrapping = TextWrapping.Wrap,
                 VerticalContentAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 6, 0, 14)
+                Margin = new Thickness(0, 5, 0, 12)
             };
             _noteBox.SetResourceReference(FrameworkElement.StyleProperty, "FlatTextBoxStyle");
             content.Children.Add(_lblNote);
@@ -355,8 +355,8 @@ namespace BlueForge.Views
             {
                 CornerRadius = new CornerRadius(6),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(10, 8, 10, 8),
-                Margin = new Thickness(0, 12, 0, 0),
+                Padding = new Thickness(10, 7, 10, 7),
+                Margin = new Thickness(0, 10, 0, 0),
                 Visibility = Visibility.Collapsed
             };
             _feedbackText = new TextBlock
@@ -376,8 +376,40 @@ namespace BlueForge.Views
             RefreshLocalizedTexts();
         }
 
+        public bool HasUnsavedEdits
+        {
+            get
+            {
+                if (_device == null) return false;
+                if (_nameBox.IsKeyboardFocused || _noteBox.IsKeyboardFocused) return true;
+                string nameVal = (_nameBox.Text ?? string.Empty).Trim();
+                string noteVal = (_noteBox.Text ?? string.Empty).Trim();
+                return !string.Equals(nameVal, _device.CurrentName ?? string.Empty, StringComparison.Ordinal)
+                    || !string.Equals(noteVal, _device.Note ?? string.Empty, StringComparison.Ordinal)
+                    || GetSelectedCategory() != _device.UserCategory;
+            }
+        }
+
+        public void UpdateLiveMetadata(BluetoothDeviceInfo device)
+        {
+            if (device == null) return;
+            _device = device;
+            _protocolText.Text = device.Protocol;
+            _protocolValue.Text = device.Protocol == "BLE" ? "Bluetooth LE" : "Bluetooth Classic";
+            _batteryRow.Height = device.BatteryPercent.HasValue ? 36 : 24;
+            _batteryHolder.Child = Icons.CreateBatteryRing(device.BatteryPercent, 32, HorizontalAlignment.Right);
+            ApplyStatusPill(device.Status);
+            bool isConnected = device.Status == DeviceConnectionStatus.Connected;
+            _connectBtnText.Text = LocalizationService.Get(isConnected ? "BtnDisconnect" : "BtnConnect");
+            _connectBtn.IsEnabled = device.Status != DeviceConnectionStatus.Ghost;
+            _pendingHint.Text = LocalizationService.Get("HintPendingRestart");
+            _pendingHint.Visibility = device.HasPendingRestart ? Visibility.Visible : Visibility.Collapsed;
+            _restoreBtn.IsEnabled = device.IsRenamed;
+        }
+
         public void SetDevice(BluetoothDeviceInfo device, bool clearFeedback = true)
         {
+            string prevMac = _device != null ? _device.MacAddress : null;
             _device = device;
             if (clearFeedback)
                 ClearFeedback();
@@ -388,6 +420,9 @@ namespace BlueForge.Views
                 _detailScroll.Visibility = Visibility.Collapsed;
                 return;
             }
+
+            if (!string.Equals(prevMac, device.MacAddress, StringComparison.OrdinalIgnoreCase))
+                _detailScroll.ScrollToTop();
 
             _emptyPanel.Visibility = Visibility.Collapsed;
             _detailScroll.Visibility = Visibility.Visible;
