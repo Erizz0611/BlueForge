@@ -1,6 +1,6 @@
 # BlueForge
 
-Công cụ portable gọn nhẹ cho **Windows 10/11** giúp đổi tên, phân loại, theo dõi pin và quản lý thiết bị **Bluetooth Classic (`BTHENUM`)** lẫn **Bluetooth LE (`BTHLE`)** trong **đúng 1 file `BlueForge.exe` duy nhất (< 200 KB)**.
+Công cụ portable gọn nhẹ cho **Windows 10/11** giúp đổi tên, phân loại, theo dõi pin và quản lý thiết bị **Bluetooth Classic (`BTHENUM`)** lẫn **Bluetooth LE (`BTHLE`)** trong **đúng 1 file `BlueForge.exe` duy nhất (< 300 KB)**.
 
 > **[Bấm vào đây để tải BlueForge.exe (bản mới nhất)](https://github.com/Erizz0611/BlueForge/releases/latest/download/BlueForge.exe)**
 >
@@ -11,9 +11,10 @@ Công cụ portable gọn nhẹ cho **Windows 10/11** giúp đổi tên, phân l
 ## Tính năng chính
 
 - **Quét hợp nhất đa cấu hình phần cứng:** Kết hợp Registry 64-bit (`BTHPORT\Parameters\Devices`), Win32 `BluetoothAPIs.dll` (trên mọi adapter radio) và PnP (`SetupAPI.dll` / `CfgMgr32.dll`). Không phụ thuộc hãng adapter (Intel, Realtek, Qualcomm, MediaTek, USB dongle).
-- **Vòng tròn hiển thị pin (`BatteryRing`):** Đọc `DEVPKEY_Bluetooth_Battery` theo cả MAC lẫn `DEVPKEY_Device_ContainerId`, hiển thị xanh lá (`≥ 50%`), vàng (`21–49%`), đỏ (`≤ 20%`) hoặc `—` nếu thiết bị không báo pin.
+- **Vòng tròn hiển thị pin (`BatteryRing`):** Đọc `DEVPKEY_Bluetooth_Battery` theo cả MAC lẫn `DEVPKEY_Device_ContainerId`, hiển thị xanh lá (`≥ 50%`), vàng (`21–49%`), đỏ (`≤ 20%`) khi thiết bị đang kết nối; khi chỉ ghép nối / ngoại tuyến hoặc không báo pin sẽ hiển thị `—`.
 - **Đổi tên & Áp dụng hàng loạt (Batch Apply):** Hỗ trợ đổi tên **Bluetooth Classic (`BTHENUM`)** bền vững bằng `FriendlyName` + `Name` + `BluetoothUpdateDeviceRecord` + `DEVPKEY_Device_FriendlyName`. Tự động sao lưu tên gốc ngay lần đổi đầu tiên; gom thay đổi để bấm **1 nút** khởi động lại `bthserv` (tự đọc động dịch vụ phụ thuộc trên từng máy).
-- **Khôi phục tên gốc & Bảo vệ thiết bị BLE:** Khôi phục tên gốc từng thiết bị hoặc toàn bộ chỉ với 1 click. *(Trong v1.0.0, chức năng đổi tên được **tạm khóa** riêng cho thiết bị **BLE** vì Windows 10/11 tự ghi đè tên theo firmware GATT khi kết nối lại — vẫn hỗ trợ xem pin, trạng thái kết nối, sửa phân loại và ghi chú cá nhân cho BLE; cơ chế giữ tên BLE sẽ được cập nhật ở phiên bản sau.)*
+- **Khôi phục tên gốc & Bảo vệ thiết bị BLE:** Khôi phục tên gốc từng thiết bị hoặc toàn bộ chỉ với 1 click. *(Hiện tại, chức năng đổi tên được **tạm khóa** riêng cho thiết bị **BLE** vì Windows 10/11 tự ghi đè tên theo firmware GATT khi kết nối lại — vẫn hỗ trợ xem pin, trạng thái kết nối, sửa phân loại và ghi chú cá nhân cho BLE; cơ chế giữ tên BLE sẽ được cập nhật ở phiên bản sau.)*
+- **Nhận diện Hãng & Điều khiển Soundcore (ANC / Xuyên âm / Bình thường):** Tự động nhận diện 10 hãng phổ biến (Apple, Samsung, Sony, Soundcore, JBL, Bose, Sennheiser, Logitech, UGREEN, Xiaomi) từ tên gốc của thiết bị (mặc định khóa chỉ đọc, mở khóa bằng công tắc **Cài đặt nâng cao** để chọn lại hãng nếu sai). Riêng tai nghe **Soundcore** hỗ trợ chuyển trực tiếp chế độ **Chống ồn (ANC) / Xuyên âm / Bình thường** qua RFCOMM native (`ws2_32.dll`, tham khảo giao thức từ `Oppzippy/OpenSCQ30`).
 - **Quản lý nâng cao:** Kết nối / Ngắt kết nối (thông báo rõ ràng với thiết bị BLE đang ngủ), Gỡ ghép nối (có hộp thoại xác nhận liệt kê MAC), Dọn entry MAC rác không tên, **Xuất / Nhập JSON** theo MAC (khi nhập sang máy khác chỉ ghi Registry cho những MAC thực sự có mặt), và lối tắt nhanh sang Bluetooth Settings, Sound Settings, Devices and Printers.
 - **Song ngữ & Theme chuyển nóng:** Chuyển tức thì **Tiếng Việt / English** và **Sáng / Tối** (mặc định theo theme Windows ở lần mở đầu).
 - **Tự động cập nhật an toàn (Auto-Update):** Kiểm tra qua file tĩnh `latest.json` trên GitHub Releases (TLS 1.2, không dính rate-limit API), tải `.new`, đối chiếu **SHA-256**, tự đổi tên file đang chạy sang `.old` → khởi chạy bản mới (không dùng script `.bat`/PowerShell tạm) và tự dọn `.old` khi mở lại.
@@ -52,8 +53,8 @@ Phát hành bản mới qua GitHub Actions: chỉ cần đẩy tag dạng `v*` (
 ├── assets/BlueForge.ico            # Icon ứng dụng đa kích cỡ (16/32/48/256px)
 ├── scripts/generate-icon.ps1       # Script sinh icon vector
 ├── src/
-│   ├── Models/                     # AppConfig, BluetoothDeviceInfo, DeviceCategory, UpdateManifest
-│   ├── Services/                   # NativeBluetooth, BluetoothService, ConfigService, ThemeService, LocalizationService, UpdateService
+│   ├── Models/                     # AppConfig, BluetoothDeviceInfo, DeviceBrand, DeviceCategory, UpdateManifest
+│   ├── Services/                   # NativeBluetooth, BluetoothService, SoundcoreService, ConfigService, ThemeService, LocalizationService, UpdateService
 │   ├── Themes/                     # LightTheme.xaml, DarkTheme.xaml, Styles.xaml
 │   ├── Localization/               # Strings.vi.xaml, Strings.en.xaml
 │   ├── Views/                      # Icons, DeviceInspectorView, DialogWindows, MainWindow
